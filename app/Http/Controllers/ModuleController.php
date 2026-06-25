@@ -6,28 +6,87 @@ use App\Models\Module;
 use App\Models\Chapter;
 use App\Models\Enrollment;
 use App\Http\Requests\StoreModuleRequest;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ModuleController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'topic_id' => ['nullable', 'integer'],
+            'chapter_id' => ['nullable', 'integer'],
+            'content_type' => ['nullable', Rule::in(['text', 'video', 'pdf', 'audio', 'link'])],
+            'published' => ['nullable', Rule::in(['published', 'draft'])],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
+        $topicId = $validated['topic_id'] ?? null;
+        $chapterId = $validated['chapter_id'] ?? null;
+
+        if ($topicId) {
+            $topicQuery = \App\Models\Topic::query();
+
+            if (! $user->isSuperAdmin()) {
+                $topicQuery->where('organization_id', $user->organization_id);
+            }
+
+            abort_unless($topicQuery->whereKey($topicId)->exists(), 403);
+        }
+
+        if ($chapterId) {
+            $chapterQuery = Chapter::query()->whereHas('topic', function ($topicQuery) use ($user, $topicId) {
+                if (! $user->isSuperAdmin()) {
+                    $topicQuery->where('organization_id', $user->organization_id);
+                }
+
+                if ($topicId) {
+                    $topicQuery->whereKey($topicId);
+                }
+            });
+
+            abort_unless($chapterQuery->whereKey($chapterId)->exists(), 403);
+        }
+
         $modules = Module::with('chapter.topic')
+            ->whereHas('chapter.topic', function ($topicQuery) use ($user, $topicId, $chapterId) {
+                if (! $user->isSuperAdmin()) {
+                    $topicQuery->where('organization_id', $user->organization_id);
+                }
+
+                if ($topicId) {
+                    $topicQuery->whereKey($topicId);
+                }
+
+                if ($chapterId) {
+                    $topicQuery->whereHas('chapters', fn ($chapterQuery) => $chapterQuery->whereKey($chapterId));
+                }
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('title', 'like', "%{$search}%")
+                        ->orWhere('content', 'like', "%{$search}%");
+                });
+            })
             ->when(
-                !$user->isSuperAdmin(),
-                fn ($query) => $query->whereHas(
-                    'chapter.topic',
-                    fn ($topicQuery) => $topicQuery->where(
-                        'organization_id',
-                        $user->organization_id
-                    )
-                )
+                ! empty($validated['chapter_id'] ?? null),
+                fn ($query) => $query->where('chapter_id', $validated['chapter_id'])
+            )
+            ->when(
+                ! empty($validated['content_type'] ?? null),
+                fn ($query) => $query->where('content_type', $validated['content_type'])
+            )
+            ->when(
+                ! empty($validated['published'] ?? null),
+                fn ($query) => $query->where('is_published', $validated['published'] === 'published')
             )
             ->orderBy('sort_order')
-            ->paginate(12)
+            ->paginate(15)
             ->withQueryString();
 
         return view('modules.index', compact('modules'));

@@ -13,20 +13,53 @@ use Illuminate\View\View;
 
 class TrainerController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
+
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(
+                Organization::whereKey($organizationId)->exists(),
+                403
+            );
+        }
+
+        $search = trim((string) $request->query('search', ''));
+
         $trainers = User::role('trainer')
             ->when(
-                !$user->isSuperAdmin(),
-                fn ($q) => $q->where(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where(
                     'organization_id',
                     $user->organization_id
                 )
             )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                ! empty($validated['status'] ?? null),
+                fn ($query) => $query->where('is_active', $validated['status'] === 'active')
+            )
             ->with('organization')
-            ->paginate(12)
+            ->paginate(15)
             ->withQueryString();
 
         return view('trainers.index', compact('trainers'));

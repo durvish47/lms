@@ -13,28 +13,56 @@ use Illuminate\View\View;
 
 class LearnerController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
-        if ($user->isSuperAdmin()) {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'user_type' => ['nullable', Rule::in(['independent', 'organization'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+        ]);
 
-            $learners = User::role('learner')
-                ->with('organization')
-                ->paginate(12)
-                ->withQueryString();
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
 
-        } else {
-
-            $learners = User::role('learner')
-                ->where(
-                    'organization_id',
-                    $user->organization_id
-                )
-                ->with('organization')
-                ->paginate(12)
-                ->withQueryString();
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(
+                Organization::whereKey($organizationId)->exists(),
+                403
+            );
         }
+
+        $search = trim((string) $request->query('search', ''));
+
+        $learners = User::role('learner')
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                ! empty($validated['user_type'] ?? null),
+                fn ($query) => $query->where('user_type', $validated['user_type'])
+            )
+            ->when(
+                ! empty($validated['status'] ?? null),
+                fn ($query) => $query->where('is_active', $validated['status'] === 'active')
+            )
+            ->with('organization')
+            ->paginate(15)
+            ->withQueryString();
 
         return view(
             'learners.index',

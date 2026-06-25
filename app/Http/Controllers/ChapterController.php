@@ -5,28 +5,58 @@ namespace App\Http\Controllers;
 use App\Models\Topic;
 use App\Models\Chapter;
 use App\Http\Requests\StoreChapterRequest;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ChapterController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'topic_id' => ['nullable', 'integer'],
+            'published' => ['nullable', Rule::in(['published', 'draft'])],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
+        $topicId = $validated['topic_id'] ?? null;
+
+        if ($topicId) {
+            $topicQuery = Topic::query();
+
+            if (! $user->isSuperAdmin()) {
+                $topicQuery->where('organization_id', $user->organization_id);
+            }
+
+            abort_unless($topicQuery->whereKey($topicId)->exists(), 403);
+        }
+
         $chapters = Chapter::with('topic')
+            ->whereHas('topic', function ($topicQuery) use ($user, $topicId) {
+                if (! $user->isSuperAdmin()) {
+                    $topicQuery->where('organization_id', $user->organization_id);
+                }
+
+                if ($topicId) {
+                    $topicQuery->whereKey($topicId);
+                }
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
             ->when(
-                !$user->isSuperAdmin(),
-                fn ($query) => $query->whereHas(
-                    'topic',
-                    fn ($topicQuery) => $topicQuery->where(
-                        'organization_id',
-                        $user->organization_id
-                    )
-                )
+                ! empty($validated['published'] ?? null),
+                fn ($query) => $query->where('is_published', $validated['published'] === 'published')
             )
             ->orderBy('sort_order')
-            ->paginate(12)
+            ->paginate(15)
             ->withQueryString();
 
         return view('chapters.index', compact('chapters'));

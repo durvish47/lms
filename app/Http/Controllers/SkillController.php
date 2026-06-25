@@ -4,23 +4,53 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSkillRequest;
 use App\Models\Skill;
+use App\Models\Organization;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SkillController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
-        $skills = Skill::when(
-            !$user->isSuperAdmin(),
-            fn ($q) => $q->where(
-                'organization_id',
-                $user->organization_id
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
+
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(Organization::whereKey($organizationId)->exists(), 403);
+        }
+
+        $skills = Skill::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
             )
-        )->latest()
-        ->paginate(12)
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                ! empty($validated['status'] ?? null),
+                fn ($query) => $query->where('is_active', $validated['status'] === 'active')
+            )->latest()
+        ->paginate(15)
         ->withQueryString();
 
         return view(

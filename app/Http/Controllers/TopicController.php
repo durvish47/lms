@@ -5,24 +5,59 @@ namespace App\Http\Controllers;
 use App\Models\Topic;
 use App\Models\Organization;
 use App\Http\Requests\StoreTopicRequest;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TopicController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
-        $topics = Topic::when(
-            !$user->isSuperAdmin(),
-            fn ($q) => $q->where(
-                'organization_id',
-                $user->organization_id
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'published' => ['nullable', Rule::in(['published', 'draft'])],
+            'self_enrollment' => ['nullable', Rule::in(['enabled', 'disabled'])],
+        ]);
+
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
+
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(Organization::whereKey($organizationId)->exists(), 403);
+        }
+
+        $search = trim((string) $request->query('search', ''));
+
+        $topics = Topic::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
             )
-        )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                ! empty($validated['published'] ?? null),
+                fn ($query) => $query->where('is_published', $validated['published'] === 'published')
+            )
+            ->when(
+                ! empty($validated['self_enrollment'] ?? null),
+                fn ($query) => $query->where('allow_self_enrollment', $validated['self_enrollment'] === 'enabled')
+            )
         ->latest()
-        ->paginate(12)
+        ->paginate(15)
         ->withQueryString();
 
         return view('topics.index', compact('topics'));

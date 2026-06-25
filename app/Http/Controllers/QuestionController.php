@@ -6,26 +6,83 @@ use App\Models\Skill;
 use App\Models\Question;
 use App\Models\QuestionOption;
 use App\Http\Requests\StoreQuestionRequest;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class QuestionController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
 
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'question_type' => ['nullable', Rule::in(['mcq', 'true_false', 'fill_blank', 'multi_select'])],
+            'difficulty_level' => ['nullable', Rule::in(['1', '2', '3'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'skill_id' => ['nullable', 'integer'],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
+
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(
+                \App\Models\Organization::whereKey($organizationId)->exists(),
+                403
+            );
+        }
+
+        if (! empty($validated['skill_id'] ?? null)) {
+            $skillQuery = Skill::query();
+
+            if (! $user->isSuperAdmin()) {
+                $skillQuery->where('organization_id', $user->organization_id);
+            } elseif ($organizationId) {
+                $skillQuery->where('organization_id', $organizationId);
+            }
+
+            abort_unless($skillQuery->whereKey($validated['skill_id'])->exists(), 403);
+        }
+
         $questions = Question::with('skills')
             ->when(
-                !$user->isSuperAdmin(),
-                fn ($query) =>
-                    $query->where(
-                        'organization_id',
-                        $user->organization_id
-                    )
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('question_code', 'like', "%{$search}%")
+                        ->orWhere('question_text', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                ! empty($validated['question_type'] ?? null),
+                fn ($query) => $query->where('question_type', $validated['question_type'])
+            )
+            ->when(
+                ! empty($validated['difficulty_level'] ?? null),
+                fn ($query) => $query->where('difficulty_level', (int) $validated['difficulty_level'])
+            )
+            ->when(
+                ! empty($validated['status'] ?? null),
+                fn ($query) => $query->where('is_active', $validated['status'] === 'active')
+            )
+            ->when(
+                ! empty($validated['skill_id'] ?? null),
+                fn ($query) => $query->whereHas('skills', fn ($skillQuery) => $skillQuery->whereKey($validated['skill_id']))
             )
             ->latest()
-            ->paginate(12)
+            ->paginate(15)
             ->withQueryString();
 
         return view(

@@ -4,12 +4,33 @@ namespace App\Http\Controllers;
 
 use App\Models\Group;
 use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class GroupController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
+
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'trainer_id' => ['nullable', 'integer'],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
+
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(
+                \App\Models\Organization::whereKey($organizationId)->exists(),
+                403
+            );
+        }
 
         $groups = Group::with([
             'organization',
@@ -17,14 +38,36 @@ class GroupController extends Controller
             'learners'
         ])
         ->when(
-            !$user->isSuperAdmin(),
-            fn ($q) => $q->where(
+            $user->isSuperAdmin() && $organizationId,
+            fn ($query) => $query->where('organization_id', $organizationId)
+        )
+        ->when(
+            ! $user->isSuperAdmin(),
+            fn ($query) => $query->where(
                 'organization_id',
                 $user->organization_id
             )
         )
+        ->when(
+            $user->isTrainer(),
+            fn ($query) => $query->whereHas('trainers', fn ($trainerQuery) => $trainerQuery->whereKey($user->id))
+        )
+        ->when($search !== '', function ($query) use ($search) {
+            $query->where(function ($nested) use ($search) {
+                $nested->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        })
+        ->when(
+            ! empty($validated['status'] ?? null),
+            fn ($query) => $query->where('status', $validated['status'])
+        )
+        ->when(
+            ! empty($validated['trainer_id'] ?? null),
+            fn ($query) => $query->whereHas('trainers', fn ($trainerQuery) => $trainerQuery->whereKey($validated['trainer_id']))
+        )
         ->latest()
-        ->paginate(12)
+        ->paginate(15)
         ->withQueryString();
 
         return view(

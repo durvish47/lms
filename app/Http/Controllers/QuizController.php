@@ -6,30 +6,97 @@ use App\Models\Quiz;
 use App\Models\Topic;
 use App\Models\Chapter;
 use App\Http\Requests\StoreQuizRequest;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class QuizController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
+
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'topic_id' => ['nullable', 'integer'],
+            'chapter_id' => ['nullable', 'integer'],
+            'published' => ['nullable', Rule::in(['published', 'draft'])],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
+        $organizationId = $user->isSuperAdmin()
+            ? ($validated['organization_id'] ?? null)
+            : $user->organization_id;
+
+        if ($user->isSuperAdmin() && $organizationId) {
+            abort_unless(
+                \App\Models\Organization::whereKey($organizationId)->exists(),
+                403
+            );
+        }
+
+        $topicId = $validated['topic_id'] ?? null;
+        $chapterId = $validated['chapter_id'] ?? null;
+
+        if ($topicId) {
+            $topicQuery = Topic::query();
+
+            if (! $user->isSuperAdmin()) {
+                $topicQuery->where('organization_id', $user->organization_id);
+            } elseif ($organizationId) {
+                $topicQuery->where('organization_id', $organizationId);
+            }
+
+            abort_unless($topicQuery->whereKey($topicId)->exists(), 403);
+        }
+
+        if ($chapterId) {
+            $chapterQuery = Chapter::query()->whereHas('topic', function ($topicQuery) use ($user, $organizationId) {
+                if (! $user->isSuperAdmin()) {
+                    $topicQuery->where('organization_id', $user->organization_id);
+                } elseif ($organizationId) {
+                    $topicQuery->where('organization_id', $organizationId);
+                }
+            });
+
+            abort_unless($chapterQuery->whereKey($chapterId)->exists(), 403);
+        }
 
         $quizzes = Quiz::with([
             'topic',
             'chapter',
         ])
-        ->when(
-            !$user->isSuperAdmin(),
-            fn ($query) =>
-                $query->where(
-                    'organization_id',
-                    $user->organization_id
-                )
-        )
-        ->latest()
-        ->paginate(12)
-        ->withQueryString();
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                ! empty($topicId),
+                fn ($query) => $query->where('topic_id', $topicId)
+            )
+            ->when(
+                ! empty($chapterId),
+                fn ($query) => $query->where('chapter_id', $chapterId)
+            )
+            ->when(
+                ! empty($validated['published'] ?? null),
+                fn ($query) => $query->where('is_published', $validated['published'] === 'published')
+            )
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
 
         return view(
             'quizzes.index',
