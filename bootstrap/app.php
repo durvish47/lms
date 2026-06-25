@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'superadmin' =>
                 \App\Http\Middleware\SuperAdminMiddleware::class,
 
+            'active' =>
+                \App\Http\Middleware\EnsureUserIsActive::class,
+
             'role' =>
                 \Spatie\Permission\Middleware\RoleMiddleware::class,
 

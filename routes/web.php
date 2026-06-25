@@ -28,7 +28,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
@@ -43,6 +43,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware([
     'auth',
+    'active',
     'role:superadmin'
 ])->group(function () {
 
@@ -90,6 +91,7 @@ Route::middleware([
 
 Route::middleware([
     'auth',
+    'active',
     'role:superadmin|admin'
 ])->group(function () {
 
@@ -130,6 +132,7 @@ Route::middleware([
 
 Route::middleware([
     'auth',
+    'active',
     'role:superadmin|admin|trainer'
 ])->group(function () {
 
@@ -362,6 +365,7 @@ Route::middleware([
 
 Route::middleware([
     'auth',
+    'active',
     'role:superadmin|admin|trainer|learner'
 ])->group(function () {
 
@@ -374,6 +378,7 @@ Route::middleware([
 
 Route::middleware([
     'auth',
+    'active',
     'role:learner'
 ])->group(function () {
 
