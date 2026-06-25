@@ -10,10 +10,11 @@ class CertificateController extends Controller
     public function index()
     {
         abort_unless(
-    auth()->user()->isLearner(),
-    403
-);
-        Certificate::with([
+            auth()->user()->isLearner(),
+            403
+        );
+
+        $certificates = Certificate::with([
             'topic',
             'user'
         ])
@@ -55,7 +56,6 @@ class CertificateController extends Controller
 {
     $certificate =
         Certificate::with([
-            'user',
             'topic'
         ])
         ->where(

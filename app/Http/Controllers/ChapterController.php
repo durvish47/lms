@@ -10,7 +10,19 @@ class ChapterController extends Controller
 {
     public function index()
     {
+        $user = auth()->user();
+
         $chapters = Chapter::with('topic')
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->whereHas(
+                    'topic',
+                    fn ($topicQuery) => $topicQuery->where(
+                        'organization_id',
+                        $user->organization_id
+                    )
+                )
+            )
             ->orderBy('sort_order')
             ->get();
 
@@ -35,8 +47,17 @@ class ChapterController extends Controller
 
     public function store(StoreChapterRequest $request)
     {
+        $user = auth()->user();
+        $topic = Topic::findOrFail($request->topic_id);
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $topic->organization_id === $user->organization_id,
+            403
+        );
+
         Chapter::create([
-            'topic_id' => $request->topic_id,
+            'topic_id' => $topic->id,
             'title' => $request->title,
             'description' => $request->description,
             'sort_order' => $request->sort_order ?? 1,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Group;
 use App\Models\User;
 use App\Models\Topic;
 use App\Models\Question;
@@ -12,50 +13,127 @@ class TrainerDashboardController extends Controller
 {
     public function index()
     {
+        $user = auth()->user();
+
         abort_unless(
-            auth()->user()->isTrainer(),
+            $user->isTrainer() || $user->isAdmin() || $user->isSuperAdmin(),
             403
         );
 
         $trainerId = auth()->id();
+        $organizationId = $user->organization_id;
 
-        $topics = Topic::where(
-            'created_by',
-            $trainerId
-        )->count();
+        if ($user->isTrainer()) {
+            $groupIds = $user->trainerGroups()->pluck('groups.id');
 
-        $questions = Question::where(
-            'created_by',
-            $trainerId
-        )->count();
+            $groups = $user->trainerGroups()->count();
 
-        $quizzes = Quiz::where(
-            'created_by',
-            $trainerId
-        )->count();
+            $learners = User::role('learner')
+                ->whereHas(
+                    'learnerGroups',
+                    fn ($query) => $query->whereIn(
+                        'groups.id',
+                        $groupIds
+                    )
+                )
+                ->count();
 
-        $learners = User::role('learner')
-            ->where(
+            $attemptsQuery = QuizAttempt::with([
+                'quiz',
+                'user'
+            ])->whereHas(
+                'user',
+                fn ($query) => $query
+                    ->role('learner')
+                    ->whereHas(
+                        'learnerGroups',
+                        fn ($groupQuery) => $groupQuery->whereIn(
+                            'groups.id',
+                            $groupIds
+                        )
+                    )
+            );
+
+            $topics = Topic::where(
                 'organization_id',
-                auth()->user()->organization_id
+                $organizationId
             )
-            ->count();
+            ->where(
+                'created_by',
+                $trainerId
+            )->count();
 
-        $attempts = QuizAttempt::count();
+            $questions = Question::where(
+                'organization_id',
+                $organizationId
+            )
+            ->where(
+                'created_by',
+                $trainerId
+            )->count();
+
+            $quizzes = Quiz::where(
+                'organization_id',
+                $organizationId
+            )
+            ->where(
+                'created_by',
+                $trainerId
+            )->count();
+        } else {
+            $groups = Group::where(
+                'organization_id',
+                $organizationId
+            )->count();
+
+            $learners = User::role('learner')
+                ->where(
+                    'organization_id',
+                    $organizationId
+                )
+                ->count();
+
+            $attemptsQuery = QuizAttempt::with([
+                'quiz',
+                'user'
+            ])->whereHas(
+                'user',
+                fn ($query) => $query
+                    ->role('learner')
+                    ->where(
+                        'organization_id',
+                        $organizationId
+                    )
+            );
+
+            $topics = Topic::where(
+                'organization_id',
+                $organizationId
+            )->count();
+
+            $questions = Question::where(
+                'organization_id',
+                $organizationId
+            )->count();
+
+            $quizzes = Quiz::where(
+                'organization_id',
+                $organizationId
+            )->count();
+        }
+
+        $attempts = $attemptsQuery->count();
 
         $averageScore =
             round(
-                QuizAttempt::avg(
+                (clone $attemptsQuery)->avg(
                     'score_percentage'
                 ) ?? 0,
                 2
             );
 
         $recentAttempts =
-            QuizAttempt::with([
-                'quiz',
-                'user'
-            ])
+            (clone $attemptsQuery)
             ->latest()
             ->take(10)
             ->get();
@@ -67,6 +145,7 @@ class TrainerDashboardController extends Controller
                 'questions',
                 'quizzes',
                 'learners',
+                'groups',
                 'attempts',
                 'averageScore',
                 'recentAttempts'

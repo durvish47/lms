@@ -37,16 +37,22 @@ class GroupController extends Controller
         $user = auth()->user();
 
         $trainers = User::role('trainer')
-            ->where(
-                'organization_id',
-                $user->organization_id
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
             )
             ->get();
 
         $learners = User::role('learner')
-            ->where(
-                'organization_id',
-                $user->organization_id
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
             )
             ->get();
 
@@ -61,10 +67,54 @@ class GroupController extends Controller
 
     public function store()
     {
+        $user = auth()->user();
+        $trainerIds = (array) request('trainers', []);
+        $learnerIds = (array) request('learners', []);
+
+        $trainers = User::role('trainer')
+            ->whereIn('id', $trainerIds)
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
+            )
+            ->get();
+
+        $learners = User::role('learner')
+            ->whereIn('id', $learnerIds)
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
+            )
+            ->get();
+
+        abort_unless(
+            $trainers->count() === count($trainerIds)
+                && $learners->count() === count($learnerIds),
+            403
+        );
+
+        $organizationId = $user->isSuperAdmin()
+            ? $this->resolveOrganizationId(
+                $trainers,
+                $learners
+            )
+            : $user->organization_id;
+
+        abort_unless(
+            $organizationId !== null,
+            403
+        );
+
         $group = Group::create([
 
             'organization_id' =>
-                auth()->user()->organization_id,
+                $organizationId,
 
             'name' =>
                 request('name'),
@@ -99,6 +149,8 @@ class GroupController extends Controller
 
     public function show(Group $group)
     {
+        $this->authorizeGroup($group);
+
         $group->load([
             'organization',
             'trainers',
@@ -115,17 +167,25 @@ class GroupController extends Controller
     {
         $user = auth()->user();
 
+        $this->authorizeGroup($group);
+
         $trainers = User::role('trainer')
-            ->where(
-                'organization_id',
-                $user->organization_id
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
             )
             ->get();
 
         $learners = User::role('learner')
-            ->where(
-                'organization_id',
-                $user->organization_id
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
             )
             ->get();
 
@@ -141,6 +201,52 @@ class GroupController extends Controller
 
     public function update(Group $group)
     {
+        $this->authorizeGroup($group);
+
+        $user = auth()->user();
+        $trainerIds = (array) request('trainers', []);
+        $learnerIds = (array) request('learners', []);
+
+        $trainers = User::role('trainer')
+            ->whereIn('id', $trainerIds)
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
+            )
+            ->get();
+
+        $learners = User::role('learner')
+            ->whereIn('id', $learnerIds)
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->where(
+                    'organization_id',
+                    $user->organization_id
+                )
+            )
+            ->get();
+
+        abort_unless(
+            $trainers->count() === count($trainerIds)
+                && $learners->count() === count($learnerIds),
+            403
+        );
+
+        if ($user->isSuperAdmin()) {
+            $organizationId = $this->resolveOrganizationId(
+                $trainers,
+                $learners
+            );
+
+            abort_unless(
+                $organizationId === $group->organization_id,
+                403
+            );
+        }
+
         $group->update([
 
             'name' =>
@@ -176,6 +282,8 @@ class GroupController extends Controller
 
     public function destroy(Group $group)
     {
+        $this->authorizeGroup($group);
+
         $group->delete();
 
         return redirect()
@@ -184,5 +292,30 @@ class GroupController extends Controller
                 'success',
                 'Group deleted successfully.'
             );
+    }
+
+    private function authorizeGroup(Group $group): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $group->organization_id === $user->organization_id,
+            403
+        );
+    }
+
+    private function resolveOrganizationId($trainers, $learners): ?int
+    {
+        $organizationIds = $trainers
+            ->pluck('organization_id')
+            ->merge($learners->pluck('organization_id'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $organizationIds->count() === 1
+            ? $organizationIds->first()
+            : null;
     }
 }

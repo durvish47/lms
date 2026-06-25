@@ -28,12 +28,6 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})
-->middleware(['auth', 'verified'])
-->name('dashboard');
-
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -298,11 +292,6 @@ Route::middleware([
     )->name('certificates.verify');
 });
 
-Route::get(
-    '/learner-dashboard',
-    [LearnerDashboardController::class, 'index']
-)->name('learner-dashboard');
-
 Route::get('/dashboard', function () {
 
     $user = auth()->user();
@@ -322,10 +311,16 @@ Route::get('/dashboard', function () {
 ->name('dashboard');
 
 Route::get(
+    '/learner-dashboard',
+    [LearnerDashboardController::class, 'index']
+)->middleware(['auth', 'verified'])
+->name('learner-dashboard');
+
+Route::get(
     '/trainer-dashboard',
     [TrainerDashboardController::class, 'index']
 )
-->middleware(['auth'])
+->middleware(['auth', 'verified'])
 ->name('trainer-dashboard');
 
 require __DIR__.'/auth.php';

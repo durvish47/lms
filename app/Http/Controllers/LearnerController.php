@@ -38,18 +38,29 @@ class LearnerController extends Controller
 
     public function create()
     {
-        $organizations = Organization::all();
+        $user = auth()->user();
+
+        $organizations = $user->isSuperAdmin()
+            ? Organization::all()
+            : Organization::where(
+                'id',
+                $user->organization_id
+            )->get();
 
         return view('learners.create', compact('organizations'));
     }
 
     public function store(StoreLearnerRequest $request)
     {
+        $user = auth()->user();
+
         $learner = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'organization_id' => $request->organization_id ?: null,
+            'organization_id' => $user->isSuperAdmin()
+                ? ($request->organization_id ?: null)
+                : $user->organization_id,
             'user_type' => $request->organization_id
                 ? 'organization'
                 : 'independent',

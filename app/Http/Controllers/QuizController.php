@@ -77,16 +77,67 @@ class QuizController extends Controller
 
     public function store(StoreQuizRequest $request)
     {
+        $user = auth()->user();
+        $topic = $request->filled('topic_id')
+            ? Topic::findOrFail($request->topic_id)
+            : null;
+        $chapter = $request->filled('chapter_id')
+            ? Chapter::with('topic')->findOrFail(
+                $request->chapter_id
+            )
+            : null;
+
+        $organizationId = $user->isSuperAdmin()
+            ? ($request->organization_id
+                ?? $topic?->organization_id
+                ?? $chapter?->topic->organization_id)
+            : $user->organization_id;
+
+        if ($topic) {
+            abort_unless(
+                $user->isSuperAdmin()
+                    || $topic->organization_id === $user->organization_id,
+                403
+            );
+
+            abort_unless(
+                $organizationId === null
+                    || $topic->organization_id === $organizationId,
+                403
+            );
+        }
+
+        if ($chapter) {
+            abort_unless(
+                $user->isSuperAdmin()
+                    || $chapter->topic->organization_id === $user->organization_id,
+                403
+            );
+
+            abort_unless(
+                $organizationId === null
+                    || $chapter->topic->organization_id === $organizationId,
+                403
+            );
+        }
+
+        if ($topic && $chapter) {
+            abort_unless(
+                $chapter->topic_id === $topic->id,
+                403
+            );
+        }
+
         Quiz::create([
 
             'organization_id' =>
-                auth()->user()->organization_id,
+                $organizationId,
 
             'topic_id' =>
-                $request->topic_id,
+                $topic?->id,
 
             'chapter_id' =>
-                $request->chapter_id,
+                $chapter?->id,
 
             'title' =>
                 $request->title,

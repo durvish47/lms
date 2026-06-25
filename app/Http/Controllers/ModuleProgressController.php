@@ -95,6 +95,21 @@ public function complete(Module $module)
     403
     );
 
+    $module->load('chapter.topic');
+    $topic = $module->chapter->topic;
+
+    abort_unless(
+        Enrollment::where(
+            'user_id',
+            auth()->id()
+        )
+        ->where(
+            'topic_id',
+            $topic->id
+        )
+        ->exists(),
+        403
+    );
 
 ModuleProgress::updateOrCreate(
     [
@@ -135,10 +150,6 @@ if ($completedCount === 1) {
             ]
         ]);
 }
-
-$module->load('chapter.topic');
-
-$topic = $module->chapter->topic;
 
 $topic->load([
     'chapters.modules',
@@ -306,6 +317,19 @@ return redirect()
             403
         );
 
+        abort_unless(
+            Enrollment::where(
+                'user_id',
+                auth()->id()
+            )
+            ->where(
+                'topic_id',
+                $topic->id
+            )
+            ->exists(),
+            403
+        );
+
         $topic->load([
             'chapters.modules',
             'quizzes'
@@ -380,6 +404,18 @@ auth()->user()->isLearner(),
 403
 );
 
+abort_unless(
+    Enrollment::where(
+        'user_id',
+        auth()->id()
+    )
+    ->where(
+        'topic_id',
+        $topic->id
+    )
+    ->exists(),
+    403
+);
 
 $enrolled = Enrollment::where(
     'user_id',

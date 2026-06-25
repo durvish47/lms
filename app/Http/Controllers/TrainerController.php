@@ -42,11 +42,15 @@ class TrainerController extends Controller
 
     public function store(StoreTrainerRequest $request)
     {
+        $user = auth()->user();
+
         $trainer = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'organization_id' => $request->organization_id,
+            'organization_id' => $user->isSuperAdmin()
+                ? $request->organization_id
+                : $user->organization_id,
             'user_type' => 'organization',
         ]);
 

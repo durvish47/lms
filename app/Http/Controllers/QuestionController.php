@@ -54,10 +54,52 @@ class QuestionController extends Controller
 
     public function store(StoreQuestionRequest $request)
     {
+        $user = auth()->user();
+        $organizationId = $user->isSuperAdmin()
+            ? ($request->organization_id ?? null)
+            : $user->organization_id;
+
+        $selectedSkills = collect();
+
+        if ($request->filled('skills')) {
+            $selectedSkills = Skill::whereIn(
+                'id',
+                $request->skills
+            )->get();
+
+            abort_unless(
+                $selectedSkills->count() === count($request->skills),
+                403
+            );
+
+            if ($user->isSuperAdmin() && $organizationId === null) {
+                $skillOrganizations = $selectedSkills
+                    ->pluck('organization_id')
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                abort_unless(
+                    $skillOrganizations->count() <= 1,
+                    403
+                );
+
+                $organizationId = $skillOrganizations->first();
+            }
+
+            abort_unless(
+                $selectedSkills->every(
+                    fn ($skill) =>
+                        $skill->organization_id === $organizationId
+                ),
+                403
+            );
+        }
+
         $question = Question::create([
 
             'organization_id' =>
-                auth()->user()->organization_id,
+                $organizationId,
 
             'created_by' =>
                 auth()->id(),
@@ -86,8 +128,7 @@ class QuestionController extends Controller
             'is_active' => true,
         ]);
 
-        if ($request->filled('skills')) {
-
+        if ($selectedSkills->isNotEmpty()) {
             $question->skills()->attach(
                 $request->skills
             );

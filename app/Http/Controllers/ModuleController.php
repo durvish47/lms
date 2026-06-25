@@ -4,13 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Models\Module;
 use App\Models\Chapter;
+use App\Models\Enrollment;
 use App\Http\Requests\StoreModuleRequest;
 
 class ModuleController extends Controller
 {
     public function index()
     {
-        $modules = Module::with('chapter')
+        $user = auth()->user();
+
+        $modules = Module::with('chapter.topic')
+            ->when(
+                !$user->isSuperAdmin(),
+                fn ($query) => $query->whereHas(
+                    'chapter.topic',
+                    fn ($topicQuery) => $topicQuery->where(
+                        'organization_id',
+                        $user->organization_id
+                    )
+                )
+            )
             ->orderBy('sort_order')
             ->get();
 
@@ -39,8 +52,19 @@ class ModuleController extends Controller
 
     public function store(StoreModuleRequest $request)
     {
+        $user = auth()->user();
+        $chapter = Chapter::with('topic')->findOrFail(
+            $request->chapter_id
+        );
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $chapter->topic->organization_id === $user->organization_id,
+            403
+        );
+
         Module::create([
-            'chapter_id' => $request->chapter_id,
+            'chapter_id' => $chapter->id,
             'title' => $request->title,
             'content' => $request->content,
             'content_url' => $request->content_url,
@@ -54,12 +78,35 @@ class ModuleController extends Controller
 
     public function show(Module $module)
     {
+        $user = auth()->user();
+
         $module->load(
             'chapter.topic'
         );
 
         $topic = $module->chapter
             ->topic;
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $topic->organization_id === $user->organization_id,
+            403
+        );
+
+        if ($user->isLearner()) {
+            abort_unless(
+                Enrollment::where(
+                    'user_id',
+                    $user->id
+                )
+                ->where(
+                    'topic_id',
+                    $topic->id
+                )
+                ->exists(),
+                403
+            );
+        }
 
         $topic->load([
             'chapters.modules'

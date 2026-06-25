@@ -10,7 +10,21 @@ class QuizQuestionController extends Controller
 {
     public function edit(Quiz $quiz)
     {
-        $questions = Question::orderBy(
+        $user = auth()->user();
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $quiz->organization_id === $user->organization_id,
+            403
+        );
+
+        $questions = Question::when(
+            !$user->isSuperAdmin(),
+            fn ($query) => $query->where(
+                'organization_id',
+                $user->organization_id
+            )
+        )->orderBy(
             'question_text'
         )->get();
 
@@ -33,6 +47,36 @@ class QuizQuestionController extends Controller
         Request $request,
         Quiz $quiz
     ) {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $quiz->organization_id === $user->organization_id,
+            403
+        );
+
+        $selectedQuestions = Question::whereIn(
+            'id',
+            $request->question_ids ?? []
+        )->get();
+
+        abort_unless(
+            $selectedQuestions->count() === count($request->question_ids ?? []),
+            403
+        );
+
+        abort_unless(
+            $user->isSuperAdmin()
+                ? $selectedQuestions->every(
+                    fn ($question) =>
+                        $question->organization_id === $quiz->organization_id
+                )
+                : $selectedQuestions->every(
+                    fn ($question) =>
+                        $question->organization_id === $user->organization_id
+                ),
+            403
+        );
 
         $quiz->questions()->sync(
             $request->question_ids ?? []

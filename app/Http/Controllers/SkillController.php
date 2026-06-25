@@ -32,8 +32,12 @@ class SkillController extends Controller
 
     public function store(StoreSkillRequest $request)
     {
+        $user = auth()->user();
+
         Skill::create([
-            'organization_id' => auth()->user()->organization_id,
+            'organization_id' => $user->isSuperAdmin()
+                ? ($request->organization_id ?? null)
+                : $user->organization_id,
             'name' => $request->name,
             'description' => $request->description,
             'is_active' => true,

@@ -2,9 +2,6 @@
 
 ✅ Certificate Valid
 
-Learner:
-{{ $certificate->user->name }}
-
 Course:
 {{ $certificate->topic->title }}
 

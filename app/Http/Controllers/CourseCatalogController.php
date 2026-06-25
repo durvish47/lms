@@ -9,6 +9,8 @@ class CourseCatalogController extends Controller
 {
     public function index()
     {
+        $user = auth()->user();
+
         $topics = Topic::where(
             'is_published',
             true
@@ -16,6 +18,15 @@ class CourseCatalogController extends Controller
         ->where(
             'allow_self_enrollment',
             true
+        )
+        ->when(
+            !$user->isSuperAdmin(),
+            fn ($query) => $query->where(function ($topicQuery) use ($user) {
+                $topicQuery->where(
+                    'organization_id',
+                    $user->organization_id
+                )->orWhereNull('organization_id');
+            })
         )
         ->with([
             'chapters.modules'
@@ -32,6 +43,20 @@ class CourseCatalogController extends Controller
     public function enroll(
         Topic $topic
     ) {
+        $user = auth()->user();
+
+        abort_unless(
+            $topic->is_published
+                && $topic->allow_self_enrollment,
+            403
+        );
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $topic->organization_id === null
+                || $topic->organization_id === $user->organization_id,
+            403
+        );
 
         $exists = Enrollment::where(
             'user_id',

@@ -44,10 +44,14 @@ class TopicController extends Controller
 
     public function store(StoreTopicRequest $request)
     {
+        $user = auth()->user();
+
         Topic::create([
             'title' => $request->title,
             'description' => $request->description,
-            'organization_id' => $request->organization_id,
+            'organization_id' => $user->isSuperAdmin()
+                ? ($request->organization_id ?: null)
+                : $user->organization_id,
             'created_by' => auth()->id(),
             'is_published' => false,
             'allow_self_enrollment'

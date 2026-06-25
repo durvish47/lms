@@ -23,6 +23,13 @@ class QuizAttemptController extends Controller
             'chapter'
         ])
         ->where('is_published', true)
+        ->whereHas(
+            'topic.enrollments',
+            fn ($query) => $query->where(
+                'user_id',
+                auth()->id()
+            )
+        )
         ->latest()
         ->get();
 
@@ -36,6 +43,11 @@ class QuizAttemptController extends Controller
     {
         abort_unless(
             auth()->user()->isLearner(),
+            403
+        );
+
+        abort_unless(
+            $quiz->is_published,
             403
         );
 
@@ -66,6 +78,20 @@ class QuizAttemptController extends Controller
         );
 
         $userId = auth()->id();
+
+        abort_unless(
+            $quiz->topic
+            && \App\Models\Enrollment::where(
+                'user_id',
+                $userId
+            )
+            ->where(
+                'topic_id',
+                $quiz->topic->id
+            )
+            ->exists(),
+            403
+        );
 
         $totalModules = 0;
         $completedModules = 0;
@@ -131,6 +157,27 @@ class QuizAttemptController extends Controller
 
         abort_unless(
             auth()->user()->isLearner(),
+            403
+        );
+
+        abort_unless(
+            $quiz->is_published,
+            403
+        );
+
+        $quiz->load('topic');
+
+        abort_unless(
+            $quiz->topic
+            && \App\Models\Enrollment::where(
+                'user_id',
+                auth()->id()
+            )
+            ->where(
+                'topic_id',
+                $quiz->topic->id
+            )
+            ->exists(),
             403
         );
 
