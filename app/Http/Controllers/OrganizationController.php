@@ -12,7 +12,9 @@ class OrganizationController extends Controller
 {
     public function index(): View
     {
-        $organizations = Organization::latest()->paginate(10);
+        $organizations = Organization::latest()
+            ->paginate(12)
+            ->withQueryString();
 
         return view('organizations.index', compact('organizations'));
     }

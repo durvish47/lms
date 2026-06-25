@@ -28,7 +28,8 @@ class QuizController extends Controller
                 )
         )
         ->latest()
-        ->get();
+        ->paginate(12)
+        ->withQueryString();
 
         return view(
             'quizzes.index',

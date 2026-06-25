@@ -26,7 +26,8 @@ class TrainerController extends Controller
                 )
             )
             ->with('organization')
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view('trainers.index', compact('trainers'));
     }

@@ -1,112 +1,66 @@
 <x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-2">
+            <h2 class="text-2xl font-semibold text-slate-900">Edit Group</h2>
+            <p class="text-sm text-slate-500">Update the group details and memberships.</p>
+        </div>
+    </x-slot>
 
-<x-slot name="header">
+    <div class="py-6">
+        <div class="mx-auto max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('groups.update', $group) }}" class="space-y-6">
+                @csrf
+                @method('PUT')
 
-<h2 class="text-3xl font-bold">
-    Edit Group
-</h2>
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                    <div class="space-y-2">
+                        <label for="name" class="text-sm font-medium text-slate-700">Group Name</label>
+                        <input id="name" type="text" name="name" value="{{ old('name', $group->name) }}" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5" required>
+                    </div>
 
-</x-slot>
+                    <div class="space-y-2">
+                        <label for="description" class="text-sm font-medium text-slate-700">Description</label>
+                        <textarea id="description" name="description" rows="4" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5">{{ old('description', $group->description) }}</textarea>
+                    </div>
 
-<form
-    method="POST"
-    action="{{ route('groups.update',$group) }}">
+                    <div class="space-y-2">
+                        <label for="status" class="text-sm font-medium text-slate-700">Status</label>
+                        <select id="status" name="status" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5">
+                            <option value="active" @selected(old('status', $group->status) === 'active')>Active</option>
+                            <option value="inactive" @selected(old('status', $group->status) === 'inactive')>Inactive</option>
+                        </select>
+                    </div>
+                </div>
 
-    @csrf
-    @method('PUT')
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <h3 class="text-lg font-semibold text-slate-900">Trainers</h3>
+                    <div class="mt-4 grid gap-3 md:grid-cols-2">
+                        @foreach($trainers as $trainer)
+                            <label class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                                <input type="checkbox" name="trainers[]" value="{{ $trainer->id }}" class="rounded border-slate-300 text-indigo-600" {{ $group->trainers->contains($trainer->id) ? 'checked' : '' }}>
+                                {{ $trainer->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
 
-    <div class="bg-white rounded-3xl p-8 shadow-sm border">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <h3 class="text-lg font-semibold text-slate-900">Learners</h3>
+                    <div class="mt-4 grid gap-3 md:grid-cols-2">
+                        @foreach($learners as $learner)
+                            <label class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                                <input type="checkbox" name="learners[]" value="{{ $learner->id }}" class="rounded border-slate-300 text-indigo-600" {{ $group->learners->contains($learner->id) ? 'checked' : '' }}>
+                                {{ $learner->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
 
-        <input
-            type="text"
-            name="name"
-            value="{{ $group->name }}"
-            class="w-full rounded-xl border-slate-300">
-
-        <textarea
-            name="description"
-            rows="4"
-            class="w-full mt-4 rounded-xl border-slate-300">{{ $group->description }}</textarea>
-
-        <select
-            name="status"
-            class="w-full mt-4 rounded-xl border-slate-300">
-
-            <option
-                value="active"
-                @selected($group->status == 'active')>
-
-                Active
-
-            </option>
-
-            <option
-                value="inactive"
-                @selected($group->status == 'inactive')>
-
-                Inactive
-
-            </option>
-
-        </select>
-
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('groups.show', $group) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Cancel</a>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Update Group</button>
+                </div>
+            </form>
+        </div>
     </div>
-
-    <div class="bg-white rounded-3xl p-8 shadow-sm border mt-6">
-
-        <h3 class="font-bold mb-4">
-            Trainers
-        </h3>
-
-        @foreach($trainers as $trainer)
-
-        <label class="block mb-3">
-
-            <input
-                type="checkbox"
-                name="trainers[]"
-                value="{{ $trainer->id }}"
-                {{ $group->trainers->contains($trainer->id) ? 'checked' : '' }}>
-
-            {{ $trainer->name }}
-
-        </label>
-
-        @endforeach
-
-    </div>
-
-    <div class="bg-white rounded-3xl p-8 shadow-sm border mt-6">
-
-        <h3 class="font-bold mb-4">
-            Learners
-        </h3>
-
-        @foreach($learners as $learner)
-
-        <label class="block mb-3">
-
-            <input
-                type="checkbox"
-                name="learners[]"
-                value="{{ $learner->id }}"
-                {{ $group->learners->contains($learner->id) ? 'checked' : '' }}>
-
-            {{ $learner->name }}
-
-        </label>
-
-        @endforeach
-
-    </div>
-
-    <button
-        class="mt-6 px-8 py-3 bg-indigo-600 text-white rounded-xl">
-
-        Update Group
-
-    </button>
-
-</form>
-
 </x-app-layout>

@@ -1,70 +1,60 @@
 <x-app-layout>
-
-<x-slot name="header">
-
-<div class="flex justify-between items-center">
-
-    <div>
-
-        <h2 class="text-3xl font-bold text-slate-900">
-            Chapters
-        </h2>
-
-        <p class="text-slate-500">
-            Organize content into learning sections.
-        </p>
-
-    </div>
-
-    <a
-        href="{{ route('chapters.create') }}"
-        class="px-5 py-3 bg-blue-600 text-white rounded-xl">
-
-        + Create Chapter
-
-    </a>
-
-</div>
-</x-slot>
-
-<div class="py-8">
-
-<div class="max-w-7xl mx-auto">
-
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-        @foreach($chapters as $chapter)
-
-            <div class="bg-white rounded-2xl p-6 shadow-sm border">
-
-                <p class="text-sm text-blue-600 mb-2">
-                    {{ $chapter->topic?->title }}
-                </p>
-
-                <h3 class="text-xl font-bold">
-                    {{ $chapter->title }}
-                </h3>
-
-                <div class="mt-4 flex justify-between">
-
-                    <span>
-                        Order {{ $chapter->sort_order }}
-                    </span>
-
-                    <span class="{{ $chapter->is_published ? 'text-green-600' : 'text-amber-600' }}">
-                        {{ $chapter->is_published ? 'Published' : 'Draft' }}
-                    </span>
-
-                </div>
-
+    <x-slot name="header">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold text-slate-900">Chapters</h2>
+                <p class="mt-1 text-sm text-slate-500">Organize topics into chapters and manage publish state.</p>
             </div>
 
-        @endforeach
+            <a href="{{ route('chapters.create') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create Chapter</a>
+        </div>
+    </x-slot>
 
+    <div class="py-6">
+        <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                @forelse($chapters as $chapter)
+                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p class="text-sm text-slate-500">{{ $chapter->topic?->title }}</p>
+                                <h3 class="mt-1 text-lg font-semibold text-slate-900">{{ $chapter->title }}</h3>
+                            </div>
+                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $chapter->is_published ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                {{ $chapter->is_published ? 'Published' : 'Draft' }}
+                            </span>
+                        </div>
+
+                        <p class="mt-4 text-sm leading-6 text-slate-600">{{ $chapter->description ?: 'No description available.' }}</p>
+
+                        <div class="mt-4 text-sm text-slate-600">
+                            Sort Order: <span class="font-semibold text-slate-900">{{ $chapter->sort_order }}</span>
+                        </div>
+
+                        <div class="mt-6 flex flex-wrap gap-2">
+                            <a href="{{ route('chapters.show', $chapter) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">View</a>
+                            <a href="{{ route('chapters.edit', $chapter) }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500">Edit</a>
+                            <form method="POST" action="{{ route('chapters.publish', $chapter) }}" onsubmit="return confirm('Change this chapter publication status?');">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="inline-flex items-center justify-center rounded-xl {{ $chapter->is_published ? 'border border-amber-300 bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white' }} px-3 py-2 text-sm font-semibold shadow-sm transition {{ $chapter->is_published ? 'hover:bg-amber-100' : 'hover:bg-emerald-500' }}">
+                                    {{ $chapter->is_published ? 'Unpublish' : 'Publish' }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <div class="rounded-2xl border border-slate-200 bg-white p-16 text-center shadow-sm md:col-span-2 xl:col-span-3">
+                        <p class="text-base font-medium text-slate-900">No chapters found.</p>
+                    </div>
+                @endforelse
+            </div>
+
+            @if($chapters->hasPages())
+                <div class="mt-8">
+                    {{ $chapters->links() }}
+                </div>
+            @endif
+        </div>
     </div>
-
-</div>
-
-</div>
-
 </x-app-layout>

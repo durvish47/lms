@@ -19,7 +19,9 @@ class SkillController extends Controller
                 'organization_id',
                 $user->organization_id
             )
-        )->latest()->get();
+        )->latest()
+        ->paginate(12)
+        ->withQueryString();
 
         return view(
             'skills.index',

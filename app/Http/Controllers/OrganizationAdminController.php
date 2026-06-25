@@ -26,7 +26,8 @@ class OrganizationAdminController extends Controller
                 )
             )
             ->with('organization')
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view('organization-admins.index', compact('admins'));
     }

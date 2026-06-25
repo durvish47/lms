@@ -25,7 +25,8 @@ class QuestionController extends Controller
                     )
             )
             ->latest()
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view(
             'questions.index',

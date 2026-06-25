@@ -22,7 +22,8 @@ class TopicController extends Controller
             )
         )
         ->latest()
-        ->get();
+        ->paginate(12)
+        ->withQueryString();
 
         return view('topics.index', compact('topics'));
     }

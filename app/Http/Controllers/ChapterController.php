@@ -26,7 +26,8 @@ class ChapterController extends Controller
                 )
             )
             ->orderBy('sort_order')
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view('chapters.index', compact('chapters'));
     }

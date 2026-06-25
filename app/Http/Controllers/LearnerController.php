@@ -21,7 +21,8 @@ class LearnerController extends Controller
 
             $learners = User::role('learner')
                 ->with('organization')
-                ->get();
+                ->paginate(12)
+                ->withQueryString();
 
         } else {
 
@@ -31,7 +32,8 @@ class LearnerController extends Controller
                     $user->organization_id
                 )
                 ->with('organization')
-                ->get();
+                ->paginate(12)
+                ->withQueryString();
         }
 
         return view(

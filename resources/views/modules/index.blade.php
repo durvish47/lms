@@ -1,164 +1,62 @@
 <x-app-layout>
-<x-slot name="header">
+    <x-slot name="header">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold text-slate-900">Modules</h2>
+                <p class="mt-1 text-sm text-slate-500">Manage learning modules and their publication state.</p>
+            </div>
 
-    <div class="flex justify-between items-center">
-
-        <div>
-
-            <h2 class="text-3xl font-bold text-slate-900">
-                Learning Modules
-            </h2>
-
-            <p class="text-slate-500 mt-1">
-                Manage lessons, videos, PDFs and learning resources.
-            </p>
-
+            <a href="{{ route('modules.create') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create Module</a>
         </div>
+    </x-slot>
 
-        <a
-            href="{{ route('modules.create') }}"
-            class="px-5 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition">
-
-            + Create Module
-
-        </a>
-
-    </div>
-
-</x-slot>
-
-<div class="py-8">
-
-    <div class="max-w-7xl mx-auto">
-
-        @if($modules->count())
-
-            <div
-                class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-                @foreach($modules as $module)
-
-                    <div
-                        class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition p-6">
-
-                        <div
-                            class="flex justify-between items-start mb-4">
-
-                            <span
-                                class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">
-
-                                {{ strtoupper($module->content_type) }}
-
-                            </span>
-
-                            @if($module->is_published)
-
-                                <span
-                                    class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
-
-                                    Published
-
-                                </span>
-
-                            @else
-
-                                <span
-                                    class="px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-700">
-
-                                    Draft
-
-                                </span>
-
-                            @endif
-
-                        </div>
-
-                        <h3
-                            class="text-xl font-bold text-slate-900 mb-2">
-
-                            {{ $module->title }}
-
-                        </h3>
-
-                        <p
-                            class="text-sm text-slate-500 mb-4">
-
-                            {{ $module->chapter?->title }}
-
-                        </p>
-
-                        <div
-                            class="border-t pt-4">
-
-                            <div
-                                class="text-sm text-slate-600">
-
-                                Sort Order:
-                                <span class="font-semibold">
-                                    {{ $module->sort_order }}
-                                </span>
+    <div class="py-6">
+        <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                @forelse($modules as $module)
+                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p class="text-sm text-slate-500">{{ $module->chapter?->topic?->title }}</p>
+                                <h3 class="mt-1 text-lg font-semibold text-slate-900">{{ $module->title }}</h3>
                             </div>
-
+                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $module->is_published ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                {{ $module->is_published ? 'Published' : 'Draft' }}
+                            </span>
                         </div>
 
-                        <div
-                            class="flex gap-2 mt-6">
+                        <p class="mt-2 text-sm text-slate-500">{{ $module->chapter?->title }}</p>
+                        <p class="mt-4 text-sm leading-6 text-slate-600">{{ \Illuminate\Support\Str::limit($module->content, 120) ?: 'No content available.' }}</p>
 
-                            <a
-                                href="{{ route('modules.learn', $module) }}"
-                                class="flex-1 text-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-
-                                Open
-
-                            </a>
-
+                        <div class="mt-4 text-sm text-slate-600">
+                            Sort Order: <span class="font-semibold text-slate-900">{{ $module->sort_order }}</span>
                         </div>
 
+                        <div class="mt-6 flex flex-wrap gap-2">
+                            <a href="{{ route('modules.show', $module) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">View</a>
+                            <a href="{{ route('modules.edit', $module) }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500">Edit</a>
+                            <a href="{{ route('modules.learn', $module) }}" class="inline-flex items-center justify-center rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100">Open</a>
+                            <form method="POST" action="{{ route('modules.publish', $module) }}" onsubmit="return confirm('Change this module publication status?');">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="inline-flex items-center justify-center rounded-xl {{ $module->is_published ? 'border border-amber-300 bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white' }} px-3 py-2 text-sm font-semibold shadow-sm transition {{ $module->is_published ? 'hover:bg-amber-100' : 'hover:bg-emerald-500' }}">
+                                    {{ $module->is_published ? 'Unpublish' : 'Publish' }}
+                                </button>
+                            </form>
+                        </div>
                     </div>
-
-                @endforeach
-
+                @empty
+                    <div class="rounded-2xl border border-slate-200 bg-white p-16 text-center shadow-sm md:col-span-2 xl:col-span-3">
+                        <p class="text-base font-medium text-slate-900">No modules found.</p>
+                    </div>
+                @endforelse
             </div>
 
-        @else
-
-            <div
-                class="bg-white rounded-2xl shadow-sm border border-slate-200 p-16 text-center">
-
-                <div
-                    class="text-6xl mb-4">
-
-                    📚
-
+            @if($modules->hasPages())
+                <div class="mt-8">
+                    {{ $modules->links() }}
                 </div>
-
-                <h3
-                    class="text-2xl font-bold text-slate-900">
-
-                    No Modules Found
-
-                </h3>
-
-                <p
-                    class="text-slate-500 mt-2 mb-6">
-
-                    Create your first learning module to get started.
-
-                </p>
-
-                <a
-                    href="{{ route('modules.create') }}"
-                    class="inline-block px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
-
-                    Create First Module
-
-                </a>
-
-            </div>
-
-        @endif
-
+            @endif
+        </div>
     </div>
-
-</div>
 </x-app-layout>

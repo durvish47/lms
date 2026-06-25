@@ -39,7 +39,8 @@ class EnrollmentController extends Controller
             )
         )
         ->latest()
-        ->get();
+        ->paginate(12)
+        ->withQueryString();
 
         return view(
             'enrollments.index',
