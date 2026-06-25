@@ -12,6 +12,7 @@ class Module extends Model
         'chapter_id',
         'title',
         'content',
+        'content_url',
         'content_type',
         'sort_order',
         'is_published',

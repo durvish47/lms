@@ -284,6 +284,18 @@ class GroupController extends Controller
     {
         $this->authorizeGroup($group);
 
+        if (
+            $group->trainers()->exists()
+            || $group->learners()->exists()
+        ) {
+            return redirect()
+                ->route('groups.show', $group)
+                ->with(
+                    'error',
+                    'Groups with trainers or learners cannot be deleted. Remove memberships first.'
+                );
+        }
+
         $group->delete();
 
         return redirect()

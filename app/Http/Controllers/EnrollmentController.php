@@ -6,10 +6,14 @@ use App\Models\User;
 use App\Models\Topic;
 use App\Models\Enrollment;
 use App\Http\Requests\StoreEnrollmentRequest;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class EnrollmentController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $user = auth()->user();
 
@@ -43,7 +47,7 @@ class EnrollmentController extends Controller
         );
     }
 
-    public function create()
+    public function create(): View
     {
         $user = auth()->user();
 
@@ -71,7 +75,7 @@ class EnrollmentController extends Controller
         );
     }
 
-    public function store(StoreEnrollmentRequest $request)
+    public function store(StoreEnrollmentRequest $request): RedirectResponse
     {
         $currentUser = auth()->user();
         $learner = User::role('learner')->findOrFail(
@@ -111,6 +115,56 @@ class EnrollmentController extends Controller
             'status' => 'active',
         ]);
         return redirect()
-            ->route('enrollments.index');
+            ->route('enrollments.index')
+            ->with('success', 'Enrollment created successfully.');
+    }
+
+    public function show(Enrollment $enrollment): View
+    {
+        $this->authorizeEnrollment($enrollment);
+
+        $enrollment->load('user', 'topic', 'enrolledBy');
+
+        return view('enrollments.show', compact('enrollment'));
+    }
+
+    public function edit(Enrollment $enrollment): View
+    {
+        $this->authorizeEnrollment($enrollment);
+
+        return view('enrollments.edit', compact('enrollment'));
+    }
+
+    public function update(Request $request, Enrollment $enrollment): RedirectResponse
+    {
+        $this->authorizeEnrollment($enrollment);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['active', 'completed', 'dropped', 'expired'])],
+        ]);
+
+        $enrollment->update([
+            'status' => $validated['status'],
+        ]);
+
+        return redirect()
+            ->route('enrollments.show', $enrollment)
+            ->with('success', 'Enrollment status updated successfully.');
+    }
+
+    private function authorizeEnrollment(Enrollment $enrollment): void
+    {
+        $user = auth()->user();
+
+        $enrollment->loadMissing('user', 'topic');
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || (
+                    $enrollment->user?->organization_id === $user->organization_id
+                    && $enrollment->topic?->organization_id === $user->organization_id
+                ),
+            403
+        );
     }
 }

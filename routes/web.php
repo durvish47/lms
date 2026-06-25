@@ -65,6 +65,26 @@ Route::middleware([
         '/organization-admins',
         [OrganizationAdminController::class, 'store']
     )->name('organization-admins.store');
+
+    Route::get(
+        '/organization-admins/{admin}',
+        [OrganizationAdminController::class, 'show']
+    )->name('organization-admins.show');
+
+    Route::get(
+        '/organization-admins/{admin}/edit',
+        [OrganizationAdminController::class, 'edit']
+    )->name('organization-admins.edit');
+
+    Route::patch(
+        '/organization-admins/{admin}',
+        [OrganizationAdminController::class, 'update']
+    )->name('organization-admins.update');
+
+    Route::patch(
+        '/organization-admins/{admin}/status',
+        [OrganizationAdminController::class, 'toggleStatus']
+    )->name('organization-admins.status');
 });
 
 
@@ -84,6 +104,22 @@ Route::middleware([
     Route::post('/trainers',
         [TrainerController::class, 'store']
     )->name('trainers.store');
+
+    Route::get('/trainers/{trainer}',
+        [TrainerController::class, 'show']
+    )->name('trainers.show');
+
+    Route::get('/trainers/{trainer}/edit',
+        [TrainerController::class, 'edit']
+    )->name('trainers.edit');
+
+    Route::patch('/trainers/{trainer}',
+        [TrainerController::class, 'update']
+    )->name('trainers.update');
+
+    Route::patch('/trainers/{trainer}/status',
+        [TrainerController::class, 'toggleStatus']
+    )->name('trainers.status');
 
     Route::resource(
         'groups',
@@ -109,6 +145,22 @@ Route::middleware([
         [LearnerController::class, 'store']
     )->name('learners.store');
 
+    Route::get('/learners/{learner}',
+        [LearnerController::class, 'show']
+    )->name('learners.show');
+
+    Route::get('/learners/{learner}/edit',
+        [LearnerController::class, 'edit']
+    )->name('learners.edit');
+
+    Route::patch('/learners/{learner}',
+        [LearnerController::class, 'update']
+    )->name('learners.update');
+
+    Route::patch('/learners/{learner}/status',
+        [LearnerController::class, 'toggleStatus']
+    )->name('learners.status');
+
     Route::get('/topics',
         [TopicController::class, 'index']
     )->name('topics.index');
@@ -120,6 +172,22 @@ Route::middleware([
     Route::post('/topics',
         [TopicController::class, 'store']
     )->name('topics.store');
+
+    Route::get('/topics/{topic}',
+        [TopicController::class, 'show']
+    )->name('topics.show');
+
+    Route::get('/topics/{topic}/edit',
+        [TopicController::class, 'edit']
+    )->name('topics.edit');
+
+    Route::patch('/topics/{topic}',
+        [TopicController::class, 'update']
+    )->name('topics.update');
+
+    Route::patch('/topics/{topic}/publish',
+        [TopicController::class, 'togglePublish']
+    )->name('topics.publish');
 
     Route::get('/chapters',
         [ChapterController::class, 'index']
@@ -133,6 +201,22 @@ Route::middleware([
         [ChapterController::class, 'store']
     )->name('chapters.store');
 
+    Route::get('/chapters/{chapter}',
+        [ChapterController::class, 'show']
+    )->name('chapters.show');
+
+    Route::get('/chapters/{chapter}/edit',
+        [ChapterController::class, 'edit']
+    )->name('chapters.edit');
+
+    Route::patch('/chapters/{chapter}',
+        [ChapterController::class, 'update']
+    )->name('chapters.update');
+
+    Route::patch('/chapters/{chapter}/publish',
+        [ChapterController::class, 'togglePublish']
+    )->name('chapters.publish');
+
     Route::get('/modules',
         [ModuleController::class, 'index']
     )->name('modules.index');
@@ -144,6 +228,22 @@ Route::middleware([
     Route::post('/modules',
         [ModuleController::class, 'store']
     )->name('modules.store');
+
+    Route::get('/modules/{module}',
+        [ModuleController::class, 'manage']
+    )->name('modules.show');
+
+    Route::get('/modules/{module}/edit',
+        [ModuleController::class, 'edit']
+    )->name('modules.edit');
+
+    Route::patch('/modules/{module}',
+        [ModuleController::class, 'update']
+    )->name('modules.update');
+
+    Route::patch('/modules/{module}/publish',
+        [ModuleController::class, 'togglePublish']
+    )->name('modules.publish');
 
     Route::get('/skills',
         [SkillController::class, 'index']
@@ -181,6 +281,22 @@ Route::middleware([
         [QuestionController::class, 'store']
     )->name('questions.store');
 
+    Route::get('/questions/{question}',
+        [QuestionController::class, 'show']
+    )->name('questions.show');
+
+    Route::get('/questions/{question}/edit',
+        [QuestionController::class, 'edit']
+    )->name('questions.edit');
+
+    Route::patch('/questions/{question}',
+        [QuestionController::class, 'update']
+    )->name('questions.update');
+
+    Route::patch('/questions/{question}/status',
+        [QuestionController::class, 'toggleStatus']
+    )->name('questions.status');
+
     Route::get('/quizzes',
         [QuizController::class, 'index']
     )->name('quizzes.index');
@@ -192,6 +308,22 @@ Route::middleware([
     Route::post('/quizzes',
         [QuizController::class, 'store']
     )->name('quizzes.store');
+
+    Route::get('/quizzes/{quiz}',
+        [QuizController::class, 'show']
+    )->name('quizzes.show');
+
+    Route::get('/quizzes/{quiz}/edit',
+        [QuizController::class, 'edit']
+    )->name('quizzes.edit');
+
+    Route::patch('/quizzes/{quiz}',
+        [QuizController::class, 'update']
+    )->name('quizzes.update');
+
+    Route::patch('/quizzes/{quiz}/publish',
+        [QuizController::class, 'togglePublish']
+    )->name('quizzes.publish');
 
     Route::get(
         '/quizzes/{quiz}/questions',
@@ -214,6 +346,18 @@ Route::middleware([
     Route::post('/enrollments',
         [EnrollmentController::class, 'store']
     )->name('enrollments.store');
+
+    Route::get('/enrollments/{enrollment}',
+        [EnrollmentController::class, 'show']
+    )->name('enrollments.show');
+
+    Route::get('/enrollments/{enrollment}/edit',
+        [EnrollmentController::class, 'edit']
+    )->name('enrollments.edit');
+
+    Route::patch('/enrollments/{enrollment}',
+        [EnrollmentController::class, 'update']
+    )->name('enrollments.update');
 });
 
 Route::middleware([

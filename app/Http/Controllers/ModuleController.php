@@ -6,10 +6,12 @@ use App\Models\Module;
 use App\Models\Chapter;
 use App\Models\Enrollment;
 use App\Http\Requests\StoreModuleRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class ModuleController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $user = auth()->user();
 
@@ -30,7 +32,7 @@ class ModuleController extends Controller
         return view('modules.index', compact('modules'));
     }
 
-    public function create()
+    public function create(): View
     {
         $user = auth()->user();
 
@@ -50,7 +52,7 @@ class ModuleController extends Controller
         return view('modules.create', compact('chapters'));
     }
 
-    public function store(StoreModuleRequest $request)
+    public function store(StoreModuleRequest $request): RedirectResponse
     {
         $user = auth()->user();
         $chapter = Chapter::with('topic')->findOrFail(
@@ -73,7 +75,62 @@ class ModuleController extends Controller
             'is_published' => false,
         ]);
 
-        return redirect()->route('modules.index');
+        return redirect()
+            ->route('modules.index')
+            ->with('success', 'Module created successfully.');
+    }
+
+    public function manage(Module $module): View
+    {
+        $this->authorizeModule($module);
+
+        $module->load('chapter.topic');
+
+        return view('modules.show', compact('module'));
+    }
+
+    public function edit(Module $module): View
+    {
+        $this->authorizeModule($module);
+
+        $chapters = $this->availableChapters();
+
+        return view('modules.edit', compact('module', 'chapters'));
+    }
+
+    public function update(StoreModuleRequest $request, Module $module): RedirectResponse
+    {
+        $this->authorizeModule($module);
+
+        $chapter = Chapter::with('topic')->findOrFail($request->chapter_id);
+        $this->authorizeChapter($chapter);
+
+        $module->update([
+            'chapter_id' => $chapter->id,
+            'title' => $request->title,
+            'content' => $request->content,
+            'content_url' => $request->content_url,
+            'content_type' => $request->content_type,
+            'sort_order' => $request->sort_order ?? 1,
+        ]);
+
+        return redirect()
+            ->route('modules.show', $module)
+            ->with('success', 'Module updated successfully.');
+    }
+
+    public function togglePublish(Module $module): RedirectResponse
+    {
+        $this->authorizeModule($module);
+
+        $module->update([
+            'is_published' => !$module->is_published,
+        ]);
+
+        return back()->with(
+            'success',
+            $module->is_published ? 'Module published successfully.' : 'Module unpublished successfully.'
+        );
     }
 
     public function show(Module $module)
@@ -191,6 +248,37 @@ class ModuleController extends Controller
                 'completedModules',
                 'accessibleModules'
             )
+        );
+    }
+
+    private function availableChapters()
+    {
+        $user = auth()->user();
+
+        return Chapter::with('topic')
+            ->whereHas('topic', function ($query) use ($user) {
+                if (!$user->isSuperAdmin()) {
+                    $query->where('organization_id', $user->organization_id);
+                }
+            })
+            ->get();
+    }
+
+    private function authorizeModule(Module $module): void
+    {
+        $module->loadMissing('chapter.topic');
+
+        $this->authorizeChapter($module->chapter);
+    }
+
+    private function authorizeChapter(Chapter $chapter): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || $chapter->topic->organization_id === $user->organization_id,
+            403
         );
     }
 }
