@@ -157,6 +157,18 @@ Route::middleware([
         [SkillController::class, 'store']
     )->name('skills.store');
 
+    Route::get('/skills/{skill}/edit',
+        [SkillController::class, 'edit']
+    )->name('skills.edit');
+
+    Route::patch('/skills/{skill}',
+        [SkillController::class, 'update']
+    )->name('skills.update');
+
+    Route::delete('/skills/{skill}',
+        [SkillController::class, 'destroy']
+    )->name('skills.destroy');
+
     Route::get('/questions',
         [QuestionController::class, 'index']
     )->name('questions.index');
