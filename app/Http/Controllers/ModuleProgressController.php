@@ -397,7 +397,7 @@ return redirect()
         );
     }
 
- public function completed(Topic $topic)
+    public function completed(Topic $topic)
 {
 abort_unless(
 auth()->user()->isLearner(),
@@ -436,11 +436,52 @@ $quiz =
     $topic->quizzes()
           ->first();
 
+$certificate = Certificate::where(
+    'user_id',
+    auth()->id()
+)
+->where(
+    'topic_id',
+    $topic->id
+)
+->first();
+
+$attemptCount = $quiz
+    ? \App\Models\QuizAttempt::where(
+        'quiz_id',
+        $quiz->id
+    )
+    ->where(
+        'user_id',
+        auth()->id()
+    )
+    ->count()
+    : 0;
+
+$remainingAttempts = $quiz
+    ? max(
+        0,
+        $quiz->max_attempts - $attemptCount
+    )
+    : null;
+
+$certificateStatus = $certificate
+    ? 'Certificate issued'
+    : ($quiz
+        ? ($remainingAttempts > 0
+            ? 'Final assessment available'
+            : 'Assessment attempts exhausted')
+        : 'No final assessment assigned');
+
 return view(
     'learning.completed',
     compact(
         'topic',
-        'quiz'
+        'quiz',
+        'certificate',
+        'attemptCount',
+        'remainingAttempts',
+        'certificateStatus'
     )
 );
 

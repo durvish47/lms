@@ -18,7 +18,7 @@
 
 <div class="py-8">
 
-<div class="max-w-7xl mx-auto">
+<div class="max-w-7xl mx-auto space-y-8">
 
 @if($certificates->count())
 
@@ -35,9 +35,7 @@
         </div>
 
         <h3 class="text-2xl font-bold">
-
             {{ $certificate->topic->title }}
-
         </h3>
 
     </div>
@@ -53,9 +51,7 @@
                 </span>
 
                 <div class="font-semibold">
-
                     {{ $certificate->certificate_number }}
-
                 </div>
 
             </div>
@@ -67,22 +63,32 @@
                 </span>
 
                 <div class="font-semibold">
-
                     {{ $certificate->issued_at->format('d M Y') }}
-
                 </div>
 
             </div>
 
         </div>
 
-        <a
-            href="{{ route('certificates.show',$certificate) }}"
-            class="block mt-6 text-center py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700">
+        <div class="mt-6 flex flex-col gap-3">
 
-            View Certificate
+            <a
+                href="{{ route('certificates.show', $certificate) }}"
+                class="block text-center py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700">
 
-        </a>
+                View Certificate
+
+            </a>
+
+            <a
+                href="{{ route('certificates.download', $certificate) }}"
+                class="block text-center py-3 bg-slate-700 text-white rounded-xl hover:bg-slate-800">
+
+                Download PDF
+
+            </a>
+
+        </div>
 
     </div>
 
@@ -91,6 +97,12 @@
 @endforeach
 
 </div>
+
+@if($certificates->hasPages())
+    <div class="mt-8">
+        {{ $certificates->links() }}
+    </div>
+@endif
 
 @else
 
@@ -101,15 +113,11 @@
     </div>
 
     <h3 class="text-2xl font-bold">
-
         No Certificates Yet
-
     </h3>
 
     <p class="text-slate-500 mt-3">
-
         Complete a course and pass its assessment to earn certificates.
-
     </p>
 
 </div>

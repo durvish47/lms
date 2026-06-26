@@ -23,7 +23,8 @@ class CertificateController extends Controller
             auth()->id()
         )
         ->latest()
-        ->get();
+        ->paginate(12)
+        ->withQueryString();
 
         return view(
             'certificates.index',

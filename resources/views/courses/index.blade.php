@@ -22,7 +22,7 @@
 
 <div class="max-w-7xl mx-auto">
 
-@if($topics->count())
+@if($topics->isNotEmpty())
 
 <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
 
@@ -80,6 +80,11 @@
 
 </div>
 
+@if($topics->hasPages())
+    <div class="mt-8">
+        {{ $topics->links() }}
+    </div>
+@endif
 
 </div>
 

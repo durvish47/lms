@@ -1,194 +1,188 @@
 <x-app-layout>
 
+    <x-slot name="header">
 
-<x-slot name="header">
+        <div>
+            <h2 class="text-3xl font-bold text-slate-900">
+                My Learning
+            </h2>
 
-    <div>
-        <h2 class="text-3xl font-bold text-slate-900">
-            My Learning
-        </h2>
+            <p class="mt-1 text-slate-500">
+                Continue your enrolled courses and track your learning journey.
+            </p>
+        </div>
 
-        <p class="text-slate-500 mt-1">
-            Continue your enrolled courses and track your learning journey.
-        </p>
-    </div>
+    </x-slot>
 
-</x-slot>
+    <div class="py-8">
 
-<div class="py-8">
+        <div class="mx-auto max-w-7xl space-y-6">
 
-    <div class="max-w-7xl mx-auto space-y-6">
+            @forelse($learningData as $item)
 
-        @forelse($learningData as $item)
+                <div
+                    class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:border-blue-300 hover:shadow-xl">
 
-            <a
-                href="{{ route('topics.learn', $item['topic']) }}"
-                class="block bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-blue-300 transition-all duration-300 overflow-hidden">
+                    <div class="p-8">
 
-                <div class="p-8">
+                        <div class="flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between">
 
-                    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-8">
+                            <div class="flex-1">
 
-                        <div class="flex-1">
+                                <div class="mb-3 flex items-center gap-3">
 
-                            <div class="flex items-center gap-3 mb-3">
-
-                                <span class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">
-                                    COURSE
-                                </span>
-
-                                @if($item['progress'] == 100)
-
-                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
-                                        COMPLETED
+                                    <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                                        COURSE
                                     </span>
 
-                                @endif
+                                    @if($item['progress'] == 100)
 
-                            </div>
+                                        <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                                            COMPLETED
+                                        </span>
 
-                            <h3 class="text-2xl font-bold text-slate-900">
-                                {{ $item['topic']->title }}
-                            </h3>
-
-                            <p class="text-slate-500 mt-3">
-                                {{ $item['topic']->description }}
-                            </p>
-
-                            <div class="mt-6">
-
-                                <div class="flex justify-between items-center mb-2">
-
-                                    <span class="text-sm font-medium text-slate-600">
-                                        Course Progress
-                                    </span>
-
-                                    <span class="text-sm font-bold text-blue-600">
-                                        {{ $item['progress'] }}%
-                                    </span>
+                                    @endif
 
                                 </div>
 
-                                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                                <h3 class="text-2xl font-bold text-slate-900">
+                                    {{ $item['topic']->title }}
+                                </h3>
 
-                                    <div
-                                        class="h-3 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-500"
-                                        style="width: {{ $item['progress'] }}%">
-                                    </div>
+                                <p class="mt-3 text-slate-500">
+                                    {{ $item['topic']->description }}
+                                </p>
 
-                                </div>
+                                <div class="mt-6">
 
-                            </div>
+                                    <div class="mb-2 flex items-center justify-between">
 
-                            <div class="mt-5 flex flex-wrap gap-6 text-sm">
+                                        <span class="text-sm font-medium text-slate-600">
+                                            Course Progress
+                                        </span>
 
-                                <div>
-                                    <span class="font-bold text-slate-900">
-                                        {{ $item['completed_modules'] }}
-                                    </span>
-                                    <span class="text-slate-500">
-                                        Completed
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <span class="font-bold text-slate-900">
-                                        {{ $item['total_modules'] }}
-                                    </span>
-                                    <span class="text-slate-500">
-                                        Total Modules
-                                    </span>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div class="w-full xl:w-72">
-
-                            @if($item['next_module'])
-
-                                <div class="bg-slate-50 border rounded-2xl p-5">
-
-                                    <div class="text-xs uppercase tracking-wide text-slate-500 font-semibold">
-                                        Next Module
-                                    </div>
-
-                                    <div class="mt-2 font-semibold text-slate-900">
-                                        {{ $item['next_module']->title }}
-                                    </div>
-
-                                    <div class="mt-5">
-
-                                        <span class="inline-flex items-center justify-center w-full px-5 py-3 bg-blue-600 text-white rounded-xl font-medium">
-                                            Open Course →
+                                        <span class="text-sm font-bold text-blue-600">
+                                            {{ $item['progress'] }}%
                                         </span>
 
                                     </div>
 
+                                    <div class="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+
+                                        <div
+                                            class="h-3 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-500"
+                                            style="width: {{ $item['progress'] }}%">
+                                        </div>
+
+                                    </div>
+
                                 </div>
 
-                            @else
+                                <div class="mt-5 flex flex-wrap gap-6 text-sm">
 
-@if($item['has_certificate'])
+                                    <div>
+                                        <span class="font-bold text-slate-900">
+                                            {{ $item['completed_modules'] }}
+                                        </span>
 
-<div class="bg-green-50 border border-green-200 rounded-2xl p-5 text-center">
+                                        <span class="text-slate-500">
+                                            Completed
+                                        </span>
+                                    </div>
 
-    <div class="text-4xl mb-2">
-        🏆
-    </div>
+                                    <div>
+                                        <span class="font-bold text-slate-900">
+                                            {{ $item['total_modules'] }}
+                                        </span>
 
-    <div class="font-bold text-green-700">
-        Certificate Earned
-    </div>
+                                        <span class="text-slate-500">
+                                            Total Modules
+                                        </span>
+                                    </div>
 
-    <div class="text-sm text-green-600 mt-1">
-        Course completed successfully
-    </div>
+                                </div>
 
-    <a
-        href="{{ route(
-            'certificates.show',
-            $item['certificate_id']
-        ) }}"
-        class="block mt-4 py-3 bg-green-600 text-white rounded-xl">
+                            </div>
 
-        View Certificate
+                            <div class="w-full xl:w-72">
 
-    </a>
+                                @if($item['next_module'])
 
-</div>
+                                    <div class="rounded-2xl border bg-slate-50 p-5">
 
-@else
+                                        <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                            Next Module
+                                        </div>
 
-<div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-5 text-center">
+                                        <div class="mt-2 font-semibold text-slate-900">
+                                            {{ $item['next_module']->title }}
+                                        </div>
 
-    <div class="text-4xl mb-2">
-        🎯
-    </div>
+                                        <a
+                                            href="{{ route('topics.learn', $item['topic']) }}"
+                                            class="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700">
 
-    <div class="font-bold text-yellow-700">
-        Final Assessment Pending
-    </div>
+                                            Open Course →
 
-    <div class="text-sm text-yellow-600 mt-1">
-        Take the final assessment
-    </div>
+                                        </a>
 
-    <a
-        href="{{ route(
-            'topic.completed',
-            $item['topic']
-        ) }}"
-        class="block mt-4 py-3 bg-yellow-500 text-white rounded-xl">
+                                    </div>
 
-        Continue
+                                @elseif($item['has_certificate'])
 
-    </a>
+                                    <div class="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
 
-</div>
+                                        <div class="mb-2 text-4xl">
+                                            🏆
+                                        </div>
 
-                            @endif
+                                        <div class="font-bold text-green-700">
+                                            Certificate Earned
+                                        </div>
+
+                                        <div class="mt-1 text-sm text-green-600">
+                                            Course completed successfully
+                                        </div>
+
+                                        <a
+                                            href="{{ route('certificates.show', $item['certificate_id']) }}"
+                                            class="mt-4 block rounded-xl bg-green-600 py-3 text-white transition hover:bg-green-700">
+
+                                            View Certificate
+
+                                        </a>
+
+                                    </div>
+
+                                @else
+
+                                    <div class="rounded-2xl border border-yellow-200 bg-yellow-50 p-5 text-center">
+
+                                        <div class="mb-2 text-4xl">
+                                            🎯
+                                        </div>
+
+                                        <div class="font-bold text-yellow-700">
+                                            Final Assessment Pending
+                                        </div>
+
+                                        <div class="mt-1 text-sm text-yellow-600">
+                                            Take the final assessment
+                                        </div>
+
+                                        <a
+                                            href="{{ route('topic.completed', $item['topic']) }}"
+                                            class="mt-4 block rounded-xl bg-yellow-500 py-3 text-white transition hover:bg-yellow-600">
+
+                                            Continue
+
+                                        </a>
+
+                                    </div>
+
+                                @endif
+
+                            </div>
 
                         </div>
 
@@ -196,31 +190,28 @@
 
                 </div>
 
-            </a>
+            @empty
 
-        @empty
+                <div class="rounded-3xl border border-slate-200 bg-white p-16 text-center shadow-sm">
 
-            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-16 text-center">
+                    <div class="mb-6 text-7xl">
+                        📚
+                    </div>
 
-                <div class="text-7xl mb-6">
-                    📚
+                    <h3 class="text-3xl font-bold text-slate-900">
+                        No Enrolled Courses
+                    </h3>
+
+                    <p class="mx-auto mt-3 max-w-md text-slate-500">
+                        You are not enrolled in any learning topics yet.
+                    </p>
+
                 </div>
 
-                <h3 class="text-3xl font-bold text-slate-900">
-                    No Enrolled Courses
-                </h3>
+            @endforelse
 
-                <p class="text-slate-500 mt-3 max-w-md mx-auto">
-                    You are not enrolled in any learning topics yet.
-                </p>
-
-            </div>
-
-        @endforelse
+        </div>
 
     </div>
-
-</div>
-
 
 </x-app-layout>

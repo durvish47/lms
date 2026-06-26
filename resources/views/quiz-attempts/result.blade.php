@@ -27,9 +27,7 @@
                 </div>
 
                 <div class="text-3xl font-bold">
-
                     {{ number_format($attempt->score_percentage, 2) }}%
-
                 </div>
 
             </div>
@@ -41,9 +39,7 @@
                 </div>
 
                 <div class="text-3xl font-bold text-green-600">
-
                     {{ $attempt->correct_answers }}
-
                 </div>
 
             </div>
@@ -55,9 +51,7 @@
                 </div>
 
                 <div class="text-3xl font-bold text-red-600">
-
                     {{ $attempt->incorrect_answers }}
-
                 </div>
 
             </div>
@@ -73,17 +67,13 @@
                     @if($attempt->is_passed)
 
                         <span class="badge-success">
-
                             PASSED
-
                         </span>
 
                     @else
 
                         <span class="badge-danger">
-
                             FAILED
-
                         </span>
 
                     @endif
@@ -94,28 +84,44 @@
 
         </div>
 
+        @if($awardedBadges->isNotEmpty())
+
+            <div class="page-card">
+
+                <h3 class="text-xl font-bold mb-4">
+                    Earned Badges
+                </h3>
+
+                <div class="flex flex-wrap gap-3">
+
+                    @foreach($awardedBadges as $badge)
+
+                        <span class="inline-flex items-center rounded-full bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-800">
+                            {{ $badge->title }}
+                        </span>
+
+                    @endforeach
+
+                </div>
+
+            </div>
+
+        @endif
+
         <div class="page-card">
 
             <h3 class="text-xl font-bold mb-4">
-
                 Question Review
-
             </h3>
 
             <div class="space-y-4">
 
-                @foreach(
-                    $attempt->questionAttempts
-                    as $item
-                )
+                @foreach($attempt->questionAttempts as $item)
 
-                    <div
-                        class="border rounded-lg p-4">
+                    <div class="border rounded-lg p-4">
 
                         <div class="font-semibold">
-
                             {{ $item->question->question_text }}
-
                         </div>
 
                         <div class="mt-2">
@@ -123,17 +129,13 @@
                             @if($item->is_correct)
 
                                 <span class="badge-success">
-
                                     Correct
-
                                 </span>
 
                             @else
 
                                 <span class="badge-danger">
-
                                     Incorrect
-
                                 </span>
 
                             @endif
@@ -148,77 +150,59 @@
 
         </div>
 
-<div>
+        <div class="flex flex-wrap gap-3">
 
-@if(
-    $attempt->is_passed
-    &&
-    $attempt->quiz->topic_id
-)
+            @if($attempt->is_passed && $certificate)
 
-    @php
+                <a
+                    href="{{ route('certificates.show', $certificate) }}"
+                    class="btn-primary">
 
-        $certificate = \App\Models\Certificate::where(
-            'quiz_attempt_id',
-            $attempt->id
-        )->first();
+                    View Certificate
 
-    @endphp
+                </a>
 
-    @if($certificate)
+                <a
+                    href="{{ route('certificates.download', $certificate) }}"
+                    class="btn-primary">
 
-        <a
-            href="{{ route(
-                'certificates.show',
-                $certificate
-            ) }}"
-            class="btn-primary">
+                    Download Certificate
 
-            View Certificate
+                </a>
 
-        </a>
+            @endif
 
-    @else
+            @if($attempt->quiz->topic_id)
 
-        <a
-            href="{{ route(
-                'topics.learn',
-                $attempt->quiz->topic
-            ) }}"
-            class="btn-primary">
+                <a
+                    href="{{ route('topics.learn', $attempt->quiz->topic) }}"
+                    class="btn-primary">
 
-            Back To Course
+                    Back To Course
 
-        </a>
+                </a>
 
-    @endif
+            @else
 
-@elseif($attempt->quiz->topic_id)
+                <a
+                    href="{{ route('my-quizzes.index') }}"
+                    class="btn-primary">
 
-    <a
-        href="{{ route(
-            'topics.learn',
-            $attempt->quiz->topic
-        ) }}"
-        class="btn-primary">
+                    Back To Quizzes
 
-        Back To Course
+                </a>
 
-    </a>
+            @endif
 
-@else
+            <a
+                href="{{ route('my-learning.index') }}"
+                class="btn-primary">
 
-    <a
-        href="{{ route('my-quizzes.index') }}"
-        class="btn-primary">
+                Back to My Learning
 
-        Back To Quizzes
+            </a>
 
-    </a>
-
-@endif
-
-</div>
+        </div>
 
     </div>
 

@@ -340,88 +340,81 @@ class QuizAttemptController extends Controller
                 $isPassed,
         ]);
 
-        $passedQuizzes =
-    QuizAttempt::where(
-        'user_id',
-        auth()->id()
-    )
-    ->where(
-        'is_passed',
-        true
-    )
-    ->count();
+        $awardedBadges = [];
 
-if ($passedQuizzes >= 10) {
+        $awardBadge = function (string $title) use (&$awardedBadges) {
+            $badge = Badge::where('title', $title)->first();
 
-    $badge =
-        Badge::where(
-            'title',
-            'Knowledge Champion'
-        )->first();
+            if (! $badge) {
+                return;
+            }
 
-    if ($badge) {
+            if (auth()->user()->badges()->whereKey($badge->id)->exists()) {
+                return;
+            }
 
-        auth()->user()
-            ->badges()
-            ->syncWithoutDetaching([
+            auth()->user()->badges()->syncWithoutDetaching([
                 $badge->id => [
-                    'earned_at' => now()
-                ]
+                    'earned_at' => now(),
+                ],
             ]);
-    }
-}
-        if (
-    round($scorePercentage, 2)
-    >= 100
-) {
 
-    $badge =
-        \App\Models\Badge::where(
-            'title',
-            'Quiz Master'
-        )->first();
+            $awardedBadges[] = $badge;
+        };
 
-    auth()->user()
-        ->badges()
-        ->syncWithoutDetaching([
-            $badge->id => [
-                'earned_at' => now()
-            ]
-        ]);
-}
+        $passedQuizzes = QuizAttempt::where(
+            'user_id',
+            auth()->id()
+        )
+        ->where(
+            'is_passed',
+            true
+        )
+        ->count();
 
-        if (
-    $isPassed &&
-    $quiz->topic_id
-) {
+        if ($passedQuizzes >= 10) {
+            $awardBadge('Knowledge Champion');
+        }
 
-    $quiz->load('topic');
+        if (round($scorePercentage, 2) >= 100) {
+            $awardBadge('Quiz Master');
+        }
 
-    Certificate::firstOrCreate(
+        $certificate = null;
 
-        [
-            'user_id' => auth()->id(),
-            'topic_id' => $quiz->topic_id,
-        ],
+        if ($isPassed && $quiz->topic_id) {
+            $quiz->load('topic');
 
-        [
-            'quiz_attempt_id' => $attempt->id,
+            $certificate = Certificate::firstOrCreate(
+                [
+                    'user_id' => auth()->id(),
+                    'topic_id' => $quiz->topic_id,
+                ],
+                [
+                    'quiz_attempt_id' => $attempt->id,
+                    'certificate_number' => 'CERT-' . strtoupper(uniqid()),
+                    'issued_at' => now(),
+                ]
+            );
 
-            'certificate_number' =>
-                'CERT-' .
-                strtoupper(
-                    uniqid()
-                ),
+            \App\Models\Enrollment::where(
+                'user_id',
+                auth()->id()
+            )
+            ->where(
+                'topic_id',
+                $quiz->topic_id
+            )
+            ->update([
+                'progress_percent' => 100,
+                'completed_at' => now(),
+                'status' => 'completed',
+            ]);
+        }
 
-            'issued_at' => now(),
-        ]
-    );
-}
-
-        return redirect()->route(
-            'attempts.result',
-            $attempt
-        );
+        return redirect()
+            ->route('attempts.result', $attempt)
+            ->with('awarded_badges', $awardedBadges);
     }
 
     public function result(
@@ -435,15 +428,25 @@ if ($passedQuizzes >= 10) {
             403
         );
 
-$attempt->load([
-    'quiz.topic',
-    'quiz.chapter',
-    'questionAttempts.question'
-]);
+        $attempt->load([
+            'quiz.topic',
+            'quiz.chapter',
+            'questionAttempts.question',
+        ]);
+
+        $certificate = null;
+
+        if ($attempt->is_passed && $attempt->quiz?->topic_id) {
+            $certificate = Certificate::where('user_id', auth()->id())
+                ->where('topic_id', $attempt->quiz->topic_id)
+                ->first();
+        }
+
+        $awardedBadges = collect(session()->pull('awarded_badges', []));
 
         return view(
             'quiz-attempts.result',
-            compact('attempt')
+            compact('attempt', 'certificate', 'awardedBadges')
         );
     }
 }

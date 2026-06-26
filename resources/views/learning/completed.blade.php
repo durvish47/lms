@@ -13,7 +13,7 @@
             </div>
 
             <h1 class="text-5xl font-bold mt-2">
-                🎉 Course Completed
+                Course Completed
             </h1>
 
             <p class="mt-4 text-green-100 text-lg">
@@ -47,7 +47,6 @@
 
 <div class="max-w-6xl mx-auto space-y-8">
 
-    {{-- Achievement Banner --}}
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-10">
 
         <div class="flex flex-col md:flex-row items-center gap-8">
@@ -69,15 +68,15 @@
                 <div class="mt-6 flex flex-wrap gap-3">
 
                     <span class="px-4 py-2 bg-green-100 text-green-700 rounded-full font-medium">
-                        ✓ All Modules Completed
+                        All modules completed
                     </span>
 
                     <span class="px-4 py-2 bg-blue-100 text-blue-700 rounded-full font-medium">
-                        ✓ Learning Path Finished
+                        Learning path finished
                     </span>
 
                     <span class="px-4 py-2 bg-purple-100 text-purple-700 rounded-full font-medium">
-                        ✓ Ready for Assessment
+                        Ready for assessment
                     </span>
 
                 </div>
@@ -88,7 +87,6 @@
 
     </div>
 
-    {{-- Assessment Section --}}
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
 
         <div class="flex items-center gap-4 mb-6">
@@ -111,6 +109,49 @@
 
         </div>
 
+        <div class="grid gap-4 md:grid-cols-3 mb-6">
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+
+                <div class="text-sm text-slate-500">
+                    Assessment Status
+                </div>
+
+                <div class="mt-2 font-semibold text-slate-900">
+                    {{ $certificateStatus }}
+                </div>
+
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+
+                <div class="text-sm text-slate-500">
+                    Attempts Used
+                </div>
+
+                <div class="mt-2 font-semibold text-slate-900">
+                    {{ $attemptCount }}
+                    @if($quiz)
+                        / {{ $quiz->max_attempts }}
+                    @endif
+                </div>
+
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+
+                <div class="text-sm text-slate-500">
+                    Remaining Attempts
+                </div>
+
+                <div class="mt-2 font-semibold text-slate-900">
+                    {{ $remainingAttempts ?? 'N/A' }}
+                </div>
+
+            </div>
+
+        </div>
+
         @if($quiz)
 
             <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-6">
@@ -123,17 +164,57 @@
                     Complete the final assessment to demonstrate your understanding of the course material.
                 </p>
 
-                <div class="mt-6">
-
-                    <a
-                        href="{{ route('quizzes.start', $quiz) }}"
-                        class="inline-flex items-center px-8 py-4 bg-indigo-600 text-white rounded-2xl font-semibold hover:bg-indigo-700 transition">
-
-                        Start Final Assessment →
-
-                    </a>
-
+                <div class="mt-4 text-sm text-slate-600">
+                    Pass mark: <span class="font-semibold">{{ $quiz->passing_percentage }}%</span>
                 </div>
+
+                @if($certificate)
+
+                    <div class="mt-4 rounded-2xl bg-green-100 px-4 py-3 text-green-800 font-medium">
+                        Certificate already issued for this course.
+                    </div>
+
+                    <div class="mt-6 flex flex-wrap gap-3">
+
+                        <a
+                            href="{{ route('certificates.show', $certificate) }}"
+                            class="inline-flex items-center px-6 py-3 bg-green-600 text-white rounded-2xl font-semibold hover:bg-green-700 transition">
+
+                            View Certificate
+
+                        </a>
+
+                        <a
+                            href="{{ route('certificates.download', $certificate) }}"
+                            class="inline-flex items-center px-6 py-3 bg-slate-700 text-white rounded-2xl font-semibold hover:bg-slate-800 transition">
+
+                            Download Certificate
+
+                        </a>
+
+                    </div>
+
+                @elseif($remainingAttempts > 0)
+
+                    <div class="mt-6">
+
+                        <a
+                            href="{{ route('quizzes.start', $quiz) }}"
+                            class="inline-flex items-center px-8 py-4 bg-indigo-600 text-white rounded-2xl font-semibold hover:bg-indigo-700 transition">
+
+                            Start Final Assessment →
+
+                        </a>
+
+                    </div>
+
+                @else
+
+                    <div class="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-amber-800 font-medium">
+                        Assessment attempts exhausted.
+                    </div>
+
+                @endif
 
             </div>
 
@@ -167,13 +248,12 @@
 
     </div>
 
-    {{-- Certificate Section --}}
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
 
         <div class="flex items-center gap-4 mb-6">
 
             <div class="text-5xl">
-                📜
+                🧾
             </div>
 
             <div>
@@ -190,33 +270,62 @@
 
         </div>
 
-        <div class="bg-slate-50 border rounded-2xl p-6">
+        @if($certificate)
 
-            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+            <div class="bg-green-50 border border-green-200 rounded-2xl p-6">
 
-                <div>
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
 
-                    <h3 class="font-semibold text-slate-900">
-                        Certificate of Completion
-                    </h3>
+                    <div>
 
-                    <p class="text-slate-500 mt-2">
-                        Available after passing the final assessment.
-                    </p>
+                        <h3 class="font-semibold text-slate-900">
+                            Certificate of Completion
+                        </h3>
+
+                        <p class="text-slate-500 mt-2">
+                            Issued on {{ $certificate->issued_at->format('d M Y') }}
+                        </p>
+
+                    </div>
+
+                    <span class="px-4 py-2 bg-green-100 text-green-700 rounded-full font-medium">
+                        Issued
+                    </span>
 
                 </div>
 
-                <span class="px-4 py-2 bg-slate-200 text-slate-600 rounded-full font-medium">
-                    Locked
-                </span>
+            </div>
+
+        @else
+
+            <div class="bg-slate-50 border rounded-2xl p-6">
+
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+
+                    <div>
+
+                        <h3 class="font-semibold text-slate-900">
+                            Certificate of Completion
+                        </h3>
+
+                        <p class="text-slate-500 mt-2">
+                            {{ $certificateStatus }}
+                        </p>
+
+                    </div>
+
+                    <span class="px-4 py-2 bg-slate-200 text-slate-600 rounded-full font-medium">
+                        Pending
+                    </span>
+
+                </div>
 
             </div>
 
-        </div>
+        @endif
 
     </div>
 
-    {{-- Navigation --}}
     <div class="flex flex-wrap gap-4 justify-center">
 
         <a
