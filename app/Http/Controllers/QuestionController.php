@@ -85,9 +85,25 @@ class QuestionController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? \App\Models\Organization::orderBy('name')->get()
+            : collect();
+
+        $skills = Skill::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('name')
+            ->get();
+
         return view(
             'questions.index',
-            compact('questions')
+            compact('questions', 'organizations', 'skills')
         );
     }
 

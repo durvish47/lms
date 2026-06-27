@@ -24,9 +24,9 @@ class TrainerDashboardController extends Controller
         $organizationId = $user->organization_id;
 
         if ($user->isTrainer()) {
-            $groupIds = $user->trainerGroups()->pluck('groups.id');
-
-            $groups = $user->trainerGroups()->count();
+            $trainerGroups = $user->trainerGroups()->get();
+            $groupIds = $trainerGroups->pluck('id');
+            $groups = $trainerGroups->count();
 
             $learners = User::role('learner')
                 ->whereHas(
@@ -122,15 +122,12 @@ class TrainerDashboardController extends Controller
             )->count();
         }
 
-        $attempts = $attemptsQuery->count();
+        $attemptStats = (clone $attemptsQuery)
+            ->selectRaw('count(*) as attempts, coalesce(avg(score_percentage), 0) as average_score')
+            ->first();
 
-        $averageScore =
-            round(
-                (clone $attemptsQuery)->avg(
-                    'score_percentage'
-                ) ?? 0,
-                2
-            );
+        $attempts = (int) ($attemptStats->attempts ?? 0);
+        $averageScore = round((float) ($attemptStats->average_score ?? 0), 2);
 
         $recentAttempts =
             (clone $attemptsQuery)

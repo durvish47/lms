@@ -4,37 +4,47 @@
 
 @layer base {
 
+    [x-cloak] {
+        display: none !important;
+    }
+
     body {
-        @apply bg-slate-100 text-slate-800;
+        @apply bg-slate-100 text-slate-800 antialiased;
+    }
+
+    a,
+    button,
+    summary {
+        @apply outline-none transition duration-200 ease-out;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+        @apply ring-2 ring-indigo-500 ring-offset-2 ring-offset-slate-100;
     }
 
     h1 {
-        @apply text-3xl font-bold;
+        @apply text-3xl font-bold tracking-tight text-slate-900;
     }
 
     h2 {
-        @apply text-2xl font-semibold;
+        @apply text-2xl font-semibold tracking-tight text-slate-900;
     }
 
     h3 {
-        @apply text-xl font-semibold;
+        @apply text-xl font-semibold tracking-tight text-slate-900;
     }
 
     label {
-        @apply block mb-2 font-medium text-slate-700;
+        @apply block text-sm font-medium text-slate-700;
     }
 
     input:not([type="radio"]):not([type="checkbox"]),
     textarea,
     select {
-
-        @apply w-full rounded-lg border-slate-300 shadow-sm;
-
-        @apply focus:border-blue-500;
-
-        @apply focus:ring-blue-500;
-
-        @apply transition-all;
+        @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 shadow-sm outline-none transition duration-200 ease-out;
+        @apply placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus-visible:ring-2 focus-visible:ring-indigo-500/20;
     }
 
     table {
@@ -42,120 +52,105 @@
     }
 
     th {
-        @apply bg-slate-100 text-left font-semibold;
+        @apply bg-slate-50 text-left font-semibold text-slate-500;
     }
 
     th,
     td {
-        @apply p-4 border-b;
+        @apply border-b border-slate-200 p-4;
+    }
+
+    button {
+        @apply transition duration-200 ease-out;
     }
 }
 
 @layer components {
 
     .page-card {
-
-        @apply bg-white rounded-xl shadow-sm;
-
-        @apply border border-slate-200;
-
-        @apply p-6;
+        @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 ease-out;
+        @apply hover:-translate-y-0.5 hover:shadow-lg;
     }
 
     .page-title {
-
-        @apply text-3xl font-bold;
-
-        @apply text-slate-800;
+        @apply text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl;
     }
 
     .page-subtitle {
-
-        @apply text-slate-500 mt-1;
+        @apply mt-1 text-sm text-slate-500;
     }
 
     .btn-primary {
-
-        @apply bg-blue-600 text-white;
-
-        @apply px-5 py-2 rounded-lg;
-
-        @apply hover:bg-blue-700;
-
-        @apply transition-all;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 ease-out;
+        @apply hover:-translate-y-0.5 hover:bg-indigo-500 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
     }
 
     .btn-secondary {
-
-        @apply bg-slate-200 text-slate-700;
-
-        @apply px-5 py-2 rounded-lg;
-
-        @apply hover:bg-slate-300;
-
-        @apply transition-all;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-all duration-200 ease-out;
+        @apply hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
     }
 
     .btn-success {
-
-        @apply bg-green-600 text-white;
-
-        @apply px-5 py-2 rounded-lg;
-
-        @apply hover:bg-green-700;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 ease-out;
+        @apply hover:-translate-y-0.5 hover:bg-emerald-500 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
     }
 
     .btn-danger {
-
-        @apply bg-red-600 text-white;
-
-        @apply px-5 py-2 rounded-lg;
-
-        @apply hover:bg-red-700;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 ease-out;
+        @apply hover:-translate-y-0.5 hover:bg-rose-500 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
     }
 
     .form-group {
-
-        @apply mb-6;
+        @apply space-y-2;
     }
 
     .dashboard-card {
-
-        @apply bg-white;
-
-        @apply rounded-xl;
-
-        @apply shadow-sm;
-
-        @apply border border-slate-200;
-
-        @apply p-6;
+        @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 ease-out;
+        @apply hover:-translate-y-0.5 hover:shadow-lg;
     }
 
     .badge-success {
-
-        @apply bg-green-100;
-
-        @apply text-green-700;
-
-        @apply px-3 py-1 rounded-full text-sm;
+        @apply inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700;
     }
 
     .badge-danger {
-
-        @apply bg-red-100;
-
-        @apply text-red-700;
-
-        @apply px-3 py-1 rounded-full text-sm;
+        @apply inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700;
     }
 
     .badge-warning {
+        @apply inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700;
+    }
 
-        @apply bg-yellow-100;
+    .ui-surface {
+        @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    }
 
-        @apply text-yellow-700;
+    .ui-surface-elevated {
+        @apply rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl;
+    }
 
-        @apply px-3 py-1 rounded-full text-sm;
+    .ui-toast {
+        @apply pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg backdrop-blur;
+        @apply transition-all duration-200 ease-out;
+    }
+
+    .ui-toast-success {
+        @apply border-emerald-200 bg-emerald-50 text-emerald-900;
+    }
+
+    .ui-toast-error {
+        @apply border-rose-200 bg-rose-50 text-rose-900;
+    }
+
+    .ui-toast-warning {
+        @apply border-amber-200 bg-amber-50 text-amber-900;
+    }
+
+    .ui-skeleton {
+        @apply animate-pulse rounded-2xl border border-slate-200 bg-slate-50;
+    }
+
+    .ui-skeleton-line {
+        @apply rounded-full bg-slate-200/80;
     }
 }

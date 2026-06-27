@@ -1,59 +1,49 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2>Create Organization Admin</h2>
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Create Organization Admin</h2>
+            <p class="page-subtitle">Add an admin account and assign it to an organization.</p>
+        </div>
     </x-slot>
 
-    <div class="p-6">
+    <div class="py-6">
+        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('organization-admins.store') }}" class="page-card space-y-5">
+                @csrf
 
-        <form method="POST"
-              action="{{ route('organization-admins.store') }}">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="name">Name</label>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}" required>
+                    </div>
 
-            @csrf
+                    <div class="space-y-2">
+                        <label for="email">Email</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required>
+                    </div>
+                </div>
 
-            <div class="mb-4">
-                <label>Name</label>
-                <input type="text"
-                       name="name"
-                       class="border w-full p-2">
-            </div>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="password">Password</label>
+                        <input id="password" type="password" name="password" required>
+                    </div>
 
-            <div class="mb-4">
-                <label>Email</label>
-                <input type="email"
-                       name="email"
-                       class="border w-full p-2">
-            </div>
+                    <div class="space-y-2">
+                        <label for="organization_id">Organization</label>
+                        <select id="organization_id" name="organization_id" required>
+                            @foreach($organizations as $organization)
+                                <option value="{{ $organization->id }}" @selected(old('organization_id') == $organization->id)>{{ $organization->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
 
-            <div class="mb-4">
-                <label>Password</label>
-                <input type="password"
-                       name="password"
-                       class="border w-full p-2">
-            </div>
-
-            <div class="mb-4">
-                <label>Organization</label>
-
-                <select name="organization_id"
-                        class="border w-full p-2">
-
-                    @foreach($organizations as $organization)
-
-                        <option value="{{ $organization->id }}">
-                            {{ $organization->name }}
-                        </option>
-
-                    @endforeach
-
-                </select>
-            </div>
-
-            <button
-                class="bg-blue-600 text-white px-4 py-2 rounded">
-                Save
-            </button>
-
-        </form>
-
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <a href="{{ route('organization-admins.index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Save Admin</button>
+                </div>
+            </form>
+        </div>
     </div>
 </x-app-layout>

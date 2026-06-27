@@ -12,6 +12,54 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-5">
+                <label for="questions-search" class="sr-only">Search questions</label>
+                <input id="questions-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search questions" class="rounded-xl border-slate-300">
+                <label for="questions-type" class="sr-only">Question type</label>
+                <select id="questions-type" name="question_type" class="rounded-xl border-slate-300">
+                    <option value="">All Types</option>
+                    <option value="mcq" @selected(request('question_type') === 'mcq')>MCQ</option>
+                    <option value="true_false" @selected(request('question_type') === 'true_false')>True / False</option>
+                    <option value="fill_blank" @selected(request('question_type') === 'fill_blank')>Fill in the Blank</option>
+                    <option value="multi_select" @selected(request('question_type') === 'multi_select')>Multi Select</option>
+                </select>
+                <label for="questions-difficulty" class="sr-only">Difficulty level</label>
+                <select id="questions-difficulty" name="difficulty_level" class="rounded-xl border-slate-300">
+                    <option value="">All Difficulty Levels</option>
+                    <option value="1" @selected(request('difficulty_level') === '1')>1</option>
+                    <option value="2" @selected(request('difficulty_level') === '2')>2</option>
+                    <option value="3" @selected(request('difficulty_level') === '3')>3</option>
+                </select>
+                <label for="questions-status" class="sr-only">Question status</label>
+                <select id="questions-status" name="status" class="rounded-xl border-slate-300">
+                    <option value="">All Statuses</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
+                    <a href="{{ route('questions.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
+                </div>
+                <div class="md:col-span-5 grid gap-3 md:grid-cols-2">
+                    @if(auth()->user()->isSuperAdmin())
+                        <label for="questions-organization" class="sr-only">Organization</label>
+                        <select id="questions-organization" name="organization_id" class="rounded-xl border-slate-300">
+                            <option value="">All Organizations</option>
+                            @foreach($organizations as $organization)
+                                <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+                    <label for="questions-skill" class="sr-only">Skill</label>
+                    <select id="questions-skill" name="skill_id" class="rounded-xl border-slate-300">
+                        <option value="">All Skills</option>
+                        @foreach($skills as $skill)
+                            <option value="{{ $skill->id }}" @selected((string) request('skill_id') === (string) $skill->id)>{{ $skill->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </form>
+
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 @forelse($questions as $question)
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

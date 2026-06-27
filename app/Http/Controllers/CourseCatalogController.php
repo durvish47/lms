@@ -13,32 +13,17 @@ class CourseCatalogController extends Controller
 
         $topics = Topic::query()
             ->where('is_published', true)
-            ->where('allow_self_enrollment', true)
-
-            // Tenant scope
-            ->when(
-                !$user->isSuperAdmin(),
-                function ($query) use ($user) {
-                    $query->where(function ($topicQuery) use ($user) {
-                        $topicQuery
-                            ->where('organization_id', $user->organization_id)
-                            ->orWhereNull('organization_id');
-                    });
-                }
-            )
-
-            // Hide already enrolled courses
-            ->whereDoesntHave('enrollments', function ($query) use ($user) {
-                $query->where('user_id', $user->id);
-            })
+            ->where('organization_id', $user->organization_id)
 
             ->with([
                 'chapters.modules',
-                'organization'
+                'organization',
+                'enrollments' => fn ($query) => $query->where('user_id', $user->id),
             ])
 
             ->latest()
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
         return view(
             'courses.index',
@@ -52,14 +37,7 @@ class CourseCatalogController extends Controller
 
         abort_unless(
             $topic->is_published &&
-            $topic->allow_self_enrollment,
-            403
-        );
-
-        abort_unless(
-            $user->isSuperAdmin()
-            || $topic->organization_id === null
-            || $topic->organization_id === $user->organization_id,
+            $topic->organization_id === $user->organization_id,
             403
         );
 

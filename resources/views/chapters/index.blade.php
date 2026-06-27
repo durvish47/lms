@@ -12,6 +12,28 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
+                <label for="chapters-search" class="sr-only">Search chapters</label>
+                <input id="chapters-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search chapters" class="rounded-xl border-slate-300">
+                <label for="chapters-topic" class="sr-only">Topic</label>
+                <select id="chapters-topic" name="topic_id" class="rounded-xl border-slate-300">
+                    <option value="">All Topics</option>
+                    @foreach($topics as $topic)
+                        <option value="{{ $topic->id }}" @selected((string) request('topic_id') === (string) $topic->id)>{{ $topic->title }}</option>
+                    @endforeach
+                </select>
+                <label for="chapters-published" class="sr-only">Publication state</label>
+                <select id="chapters-published" name="published" class="rounded-xl border-slate-300">
+                    <option value="">All Publication States</option>
+                    <option value="published" @selected(request('published') === 'published')>Published</option>
+                    <option value="draft" @selected(request('published') === 'draft')>Draft</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
+                    <a href="{{ route('chapters.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
+                </div>
+            </form>
+
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 @forelse($chapters as $chapter)
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

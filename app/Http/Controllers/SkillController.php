@@ -53,9 +53,13 @@ class SkillController extends Controller
         ->paginate(15)
         ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? Organization::orderBy('name')->get()
+            : collect();
+
         return view(
             'skills.index',
-            compact('skills')
+            compact('skills', 'organizations')
         );
     }
 

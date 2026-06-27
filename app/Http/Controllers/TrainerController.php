@@ -62,7 +62,11 @@ class TrainerController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('trainers.index', compact('trainers'));
+        $organizations = $user->isSuperAdmin()
+            ? Organization::orderBy('name')->get()
+            : collect();
+
+        return view('trainers.index', compact('trainers', 'organizations'));
     }
 
     public function create(): View

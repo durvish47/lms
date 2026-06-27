@@ -1,70 +1,49 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Create Trainer
-        </h2>
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Create Trainer</h2>
+            <p class="page-subtitle">Add a trainer account and assign it to an organization.</p>
+        </div>
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-4xl mx-auto bg-white p-6 shadow rounded">
-
-            <form method="POST" action="{{ route('trainers.store') }}">
+        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('trainers.store') }}" class="page-card space-y-5">
                 @csrf
 
-                <div class="mb-4">
-                    <label class="block mb-2">Name</label>
-                    <input
-                        type="text"
-                        name="name"
-                        class="border rounded w-full p-2"
-                        required
-                    >
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="name">Name</label>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}" required>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="email">Email</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required>
+                    </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="block mb-2">Email</label>
-                    <input
-                        type="email"
-                        name="email"
-                        class="border rounded w-full p-2"
-                        required
-                    >
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="password">Password</label>
+                        <input id="password" type="password" name="password" required>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="organization_id">Organization</label>
+                        <select id="organization_id" name="organization_id" required>
+                            @foreach($organizations as $organization)
+                                <option value="{{ $organization->id }}" @selected(old('organization_id') == $organization->id)>{{ $organization->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="block mb-2">Password</label>
-                    <input
-                        type="password"
-                        name="password"
-                        class="border rounded w-full p-2"
-                        required
-                    >
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <a href="{{ route('trainers.index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Create Trainer</button>
                 </div>
-
-                <div class="mb-4">
-                    <label class="block mb-2">Organization</label>
-
-                    <select
-                        name="organization_id"
-                        class="border rounded w-full p-2"
-                        required
-                    >
-                        @foreach($organizations as $organization)
-                            <option value="{{ $organization->id }}">
-                                {{ $organization->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <button
-                    type="submit"
-                    class="bg-blue-600 text-white px-4 py-2 rounded"
-                >
-                    Create Trainer
-                </button>
             </form>
-
         </div>
     </div>
 </x-app-layout>

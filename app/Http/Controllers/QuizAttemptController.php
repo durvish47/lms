@@ -73,9 +73,10 @@ class QuizAttemptController extends Controller
                 );
         }
 
-        $quiz->load(
-            'questions.options'
-        );
+        $quiz->load([
+            'topic.chapters.modules',
+            'questions.options',
+        ]);
 
         $userId = auth()->id();
 
@@ -93,35 +94,19 @@ class QuizAttemptController extends Controller
             403
         );
 
+        $completedModuleIds = \App\Models\ModuleProgress::where('user_id', $userId)
+            ->where('progress_percent', 100)
+            ->pluck('module_id')
+            ->all();
+
         $totalModules = 0;
         $completedModules = 0;
 
-        $quiz->load(
-            'topic.chapters.modules'
-        );
+        foreach ($quiz->topic->chapters as $chapter) {
+            $chapterModuleIds = $chapter->modules->pluck('id')->all();
 
-        foreach (
-            $quiz->topic->chapters
-            as $chapter
-        ) {
-
-            $totalModules +=
-                $chapter->modules->count();
-
-            $completedModules +=
-                \App\Models\ModuleProgress::where(
-                    'user_id',
-                    $userId
-                )
-                ->whereIn(
-                    'module_id',
-                    $chapter->modules->pluck('id')
-                )
-                ->where(
-                    'progress_percent',
-                    100
-                )
-                ->count();
+            $totalModules += count($chapterModuleIds);
+            $completedModules += count(array_intersect($chapterModuleIds, $completedModuleIds));
         }
 
         if ($totalModules > 0) {
@@ -160,10 +145,7 @@ class QuizAttemptController extends Controller
             403
         );
 
-        abort_unless(
-            $quiz->is_published,
-            403
-        );
+        abort_unless($quiz->is_published, 403);
 
         $quiz->load('topic');
 
@@ -212,12 +194,8 @@ class QuizAttemptController extends Controller
 
         $correctAnswers = 0;
 
-        $totalQuestions =
-            $quiz->questions()->count();
-        
-        $quiz->load(
-            'questions.options'
-        );
+        $quiz->load('questions.options');
+        $totalQuestions = $quiz->questions->count();
 
         foreach (
             $quiz->questions as $question
@@ -262,11 +240,7 @@ class QuizAttemptController extends Controller
                         $question->id
                     );
 
-                $selected =
-                    $question->options()
-                    ->find(
-                        $selectedOptionId
-                    );
+                $selected = $question->options->firstWhere('id', $selectedOptionId);
 
                 $isCorrect =
                     $selected?->is_correct
@@ -383,8 +357,6 @@ class QuizAttemptController extends Controller
         $certificate = null;
 
         if ($isPassed && $quiz->topic_id) {
-            $quiz->load('topic');
-
             $certificate = Certificate::firstOrCreate(
                 [
                     'user_id' => auth()->id(),

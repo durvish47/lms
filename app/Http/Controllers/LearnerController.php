@@ -64,9 +64,13 @@ class LearnerController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? Organization::orderBy('name')->get()
+            : collect();
+
         return view(
             'learners.index',
-            compact('learners')
+            compact('learners', 'organizations')
         );
     }
 

@@ -22,14 +22,6 @@
 
     <div class="space-y-6">
 
-        @if(session('error'))
-
-            <div class="bg-red-100 text-red-700 p-4 rounded-lg">
-                {{ session('error') }}
-            </div>
-
-        @endif
-
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
 
             @forelse($quizzes as $quiz)

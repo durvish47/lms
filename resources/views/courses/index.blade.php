@@ -1,121 +1,56 @@
 <x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Course Catalog</h2>
+            <p class="page-subtitle">Browse published courses in your organization.</p>
+        </div>
+    </x-slot>
 
-<x-slot name="header">
+    <div class="py-6">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                @forelse($topics as $topic)
+                    @php($isEnrolled = $topic->enrollments->isNotEmpty())
+                    <div class="page-card flex h-full flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-sm text-slate-500">{{ $topic->organization?->name ?? 'Organization' }}</p>
+                                    <h3 class="mt-1 text-lg font-semibold text-slate-900">{{ $topic->title }}</h3>
+                                </div>
+                                <span class="{{ $isEnrolled ? 'badge-success' : 'badge-warning' }}">{{ $isEnrolled ? 'Enrolled' : 'Available' }}</span>
+                            </div>
 
-<div>
+                            <p class="mt-4 text-sm leading-6 text-slate-600">{{ $topic->description ?: 'No description available.' }}</p>
 
+                            <div class="mt-5 text-sm text-slate-600">
+                                Modules: <span class="font-semibold text-slate-900">{{ $topic->chapters->sum(fn ($chapter) => $chapter->modules->count()) }}</span>
+                            </div>
+                        </div>
 
-<h2 class="text-3xl font-bold text-slate-900">
-    Explore Courses
-</h2>
+                        <div class="mt-6 flex flex-col gap-3">
+                            @if($isEnrolled)
+                                <a href="{{ route('topics.learn', $topic) }}" class="btn-primary w-full">Open Course</a>
+                            @else
+                                <form method="POST" action="{{ route('courses.enroll', $topic) }}">
+                                    @csrf
+                                    <button type="submit" class="btn-primary w-full">Enroll in Course</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="page-card py-16 text-center md:col-span-2 xl:col-span-3">
+                        <p class="text-base font-medium text-slate-900">No courses found.</p>
+                    </div>
+                @endforelse
+            </div>
 
-<p class="text-slate-500 mt-1">
-    Discover courses available for self enrollment.
-</p>
-
-
-</div>
-
-</x-slot>
-
-<div class="py-8">
-
-<div class="max-w-7xl mx-auto">
-
-@if($topics->isNotEmpty())
-
-<div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
-
-@foreach($topics as $topic)
-
-<div class="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-lg transition">
-
-
-<div class="p-6">
-
-    <div class="flex justify-between items-center mb-4">
-
-        <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-semibold">
-            Self Enrollment
-        </span>
-
-        <span class="text-sm text-slate-500">
-            {{ $topic->chapters->count() }}
-            Chapters
-        </span>
-
+            @if($topics->hasPages())
+                <div class="mt-8">
+                    {{ $topics->links() }}
+                </div>
+            @endif
+        </div>
     </div>
-
-    <h3 class="text-2xl font-bold text-slate-900">
-
-        {{ $topic->title }}
-
-    </h3>
-
-    <p class="text-slate-500 mt-3 min-h-[72px]">
-
-        {{ $topic->description }}
-
-    </p>
-
-    <div class="mt-6">
-
-        <form
-            method="POST"
-            action="{{ route('courses.enroll',$topic) }}">
-
-            @csrf
-
-            <button
-                type="submit"
-                class="w-full py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
-
-                Enroll Now
-
-            </button>
-
-        </form>
-
-    </div>
-
-</div>
-
-@if($topics->hasPages())
-    <div class="mt-8">
-        {{ $topics->links() }}
-    </div>
-@endif
-
-</div>
-
-@endforeach
-
-</div>
-
-@else
-
-<div class="bg-white rounded-3xl border border-slate-200 p-16 text-center">
-
-
-<div class="text-6xl mb-4">
-    📚
-</div>
-
-<h3 class="text-2xl font-bold">
-    No Courses Available
-</h3>
-
-<p class="text-slate-500 mt-2">
-    There are currently no self-enrollable courses.
-</p>
-
-
-</div>
-
-@endif
-
-</div>
-
-</div>
-
 </x-app-layout>

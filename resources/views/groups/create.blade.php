@@ -1,115 +1,61 @@
 <x-app-layout>
-
-<x-slot name="header">
-
-<h2 class="text-3xl font-bold">
-    Create Group
-</h2>
-
-</x-slot>
-
-<form
-    method="POST"
-    action="{{ route('groups.store') }}"
-    class="space-y-6">
-
-    @csrf
-
-    <div class="bg-white rounded-3xl p-8 shadow-sm border">
-
-        <div>
-
-            <label class="font-semibold">
-                Group Name
-            </label>
-
-            <input
-                type="text"
-                name="name"
-                class="w-full mt-2 rounded-xl border-slate-300"
-                required>
-
+    <x-slot name="header">
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Create Group</h2>
+            <p class="page-subtitle">Create a group and assign trainers and learners.</p>
         </div>
+    </x-slot>
 
-        <div class="mt-6">
+    <div class="py-6">
+        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('groups.store') }}" class="space-y-6">
+                @csrf
 
-            <label class="font-semibold">
-                Description
-            </label>
+                <div class="page-card space-y-5">
+                    <div class="space-y-2">
+                        <label for="name">Group Name</label>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}" required>
+                    </div>
 
-            <textarea
-                name="description"
-                rows="4"
-                class="w-full mt-2 rounded-xl border-slate-300">
-            </textarea>
+                    <div class="space-y-2">
+                        <label for="description">Description</label>
+                        <textarea id="description" name="description" rows="4">{{ old('description') }}</textarea>
+                    </div>
+                </div>
 
+                <div class="page-card space-y-5">
+                    <h3 class="text-lg font-semibold text-slate-900">Assign Trainers</h3>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        @forelse($trainers as $trainer)
+                            <label class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                <input type="checkbox" name="trainers[]" value="{{ $trainer->id }}" class="mt-1 rounded border-slate-300 text-indigo-600">
+                                <span class="text-sm font-medium text-slate-900">{{ $trainer->name }}</span>
+                            </label>
+                        @empty
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500 md:col-span-2">No trainers available.</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="page-card space-y-5">
+                    <h3 class="text-lg font-semibold text-slate-900">Assign Learners</h3>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        @forelse($learners as $learner)
+                            <label class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                <input type="checkbox" name="learners[]" value="{{ $learner->id }}" class="mt-1 rounded border-slate-300 text-indigo-600">
+                                <span class="text-sm font-medium text-slate-900">{{ $learner->name }}</span>
+                            </label>
+                        @empty
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500 md:col-span-2">No learners available.</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <a href="{{ route('groups.index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Save Group</button>
+                </div>
+            </form>
         </div>
-
     </div>
-
-    <div class="bg-white rounded-3xl p-8 shadow-sm border">
-
-        <h3 class="text-xl font-bold mb-5">
-            Assign Trainers
-        </h3>
-
-        <div class="grid md:grid-cols-2 gap-4">
-
-            @foreach($trainers as $trainer)
-
-            <label
-                class="border rounded-xl p-4 flex gap-3">
-
-                <input
-                    type="checkbox"
-                    name="trainers[]"
-                    value="{{ $trainer->id }}">
-
-                {{ $trainer->name }}
-
-            </label>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-    <div class="bg-white rounded-3xl p-8 shadow-sm border">
-
-        <h3 class="text-xl font-bold mb-5">
-            Assign Learners
-        </h3>
-
-        <div class="grid md:grid-cols-2 gap-4">
-
-            @foreach($learners as $learner)
-
-            <label
-                class="border rounded-xl p-4 flex gap-3">
-
-                <input
-                    type="checkbox"
-                    name="learners[]"
-                    value="{{ $learner->id }}">
-
-                {{ $learner->name }}
-
-            </label>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-    <button
-        class="px-8 py-3 bg-indigo-600 text-white rounded-xl">
-
-        Save Group
-
-    </button>
-
-</form>
-
 </x-app-layout>

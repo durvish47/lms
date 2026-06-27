@@ -1,117 +1,48 @@
 <x-app-layout>
-
-<div class="py-10">
-
-<div class="max-w-5xl mx-auto">
-
-<div class="bg-white rounded-3xl shadow-xl border overflow-hidden">
-
-    <div
-        class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 p-10 text-center text-white">
-
-        <div class="text-7xl">
-            🏆
+    <x-slot name="header">
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">{{ $certificate->topic->title }} Certificate</h2>
+            <p class="page-subtitle">Certificate details, verification information, and download access.</p>
         </div>
+    </x-slot>
 
-        <h1 class="text-5xl font-bold mt-4">
+    <div class="py-6">
+        <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
+            <div class="page-card overflow-hidden p-0">
+                <div class="bg-gradient-to-r from-indigo-600 to-cyan-600 p-8 text-white">
+                    <div class="text-4xl">🏆</div>
+                    <h3 class="mt-4 text-2xl font-semibold">{{ $certificate->topic->title }}</h3>
+                    <p class="mt-1 text-sm text-white/80">Certificate Number: {{ $certificate->certificate_number }}</p>
+                </div>
 
-            Certificate of Completion
+                <div class="grid gap-6 p-6 md:grid-cols-2">
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Recipient</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900">{{ $certificate->user->name }}</dd>
+                    </div>
 
-        </h1>
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Issued On</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900">{{ $certificate->issued_at->format('d M Y, h:i A') }}</dd>
+                    </div>
 
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Verification</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900">Public verification available</dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Topic</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900">{{ $certificate->topic->title }}</dd>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('certificates.download', $certificate) }}" class="btn-primary">Download Certificate</a>
+                <a href="{{ route('certificates.verify', $certificate->certificate_number) }}" class="btn-secondary">Verify Certificate</a>
+                <a href="{{ route('certificates.index') }}" class="btn-secondary">Back to Certificates</a>
+            </div>
+        </div>
     </div>
-
-    <div class="p-16 text-center">
-
-        <p class="text-slate-500 text-lg">
-
-            This certificate is proudly presented to
-
-        </p>
-
-        <h2 class="text-5xl font-bold text-slate-900 mt-6">
-
-            {{ auth()->user()->name }}
-
-        </h2>
-
-        <p class="text-slate-500 text-lg mt-8">
-
-            for successfully completing
-
-        </p>
-
-        <h3 class="text-4xl font-bold text-indigo-600 mt-4">
-
-            {{ $certificate->topic->title }}
-
-        </h3>
-
-        <div class="grid md:grid-cols-2 gap-8 mt-12">
-
-            <div>
-
-                <div class="text-sm text-slate-500">
-                    Certificate Number
-                </div>
-
-                <div class="font-bold text-lg">
-
-                    {{ $certificate->certificate_number }}
-
-                </div>
-
-            </div>
-
-            <a
-    href="{{ route(
-        'certificates.download',
-        $certificate
-    ) }}"
-    class="mt-6 inline-flex px-8 py-4 bg-indigo-600 text-white rounded-xl">
-
-    Download PDF
-
-</a>
-
-            <div>
-
-                <div class="text-sm text-slate-500">
-                    Date Issued
-                </div>
-
-                <div class="font-bold text-lg">
-
-                    {{ $certificate->issued_at->format('d M Y') }}
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="mt-16 border-t pt-8">
-
-            <div class="font-bold text-xl">
-
-                EduLearn LMS
-
-            </div>
-
-            <div class="text-slate-500">
-
-                Authorized Learning Platform
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-</div>
-
-</div>
-
 </x-app-layout>

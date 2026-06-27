@@ -59,7 +59,15 @@ class ChapterController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('chapters.index', compact('chapters'));
+        $topics = Topic::query()
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('title')
+            ->get();
+
+        return view('chapters.index', compact('chapters', 'topics'));
     }
 
     public function create(): View

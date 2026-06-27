@@ -60,7 +60,11 @@ class OrganizationAdminController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('organization-admins.index', compact('admins'));
+        $organizations = $user->isSuperAdmin()
+            ? Organization::orderBy('name')->get()
+            : collect();
+
+        return view('organization-admins.index', compact('admins', 'organizations'));
     }
 
     public function create(): View

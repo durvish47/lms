@@ -1,3 +1,10 @@
-<button {{ $attributes->merge(['type' => 'submit', 'class' => 'inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-500 active:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition ease-in-out duration-150']) }}>
-    {{ $slot }}
+<button
+    x-data="{ loading: false }"
+    x-on:click="if ($el.form && !$el.form.reportValidity()) return; loading = true"
+    x-bind:aria-busy="loading.toString()"
+    {{ $attributes->merge(['type' => 'submit', 'class' => 'inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-rose-500 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0']) }}>
+    <x-icon name="spinner" class="h-4 w-4 animate-spin" x-show="loading" x-cloak />
+    <span x-bind:class="loading ? 'opacity-70' : ''">
+        {{ $slot }}
+    </span>
 </button>

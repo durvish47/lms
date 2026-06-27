@@ -89,7 +89,24 @@ class ModuleController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('modules.index', compact('modules'));
+        $topics = \App\Models\Topic::query()
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('title')
+            ->get();
+
+        $chapters = Chapter::query()
+            ->whereHas('topic', function ($topicQuery) use ($user) {
+                if (! $user->isSuperAdmin()) {
+                    $topicQuery->where('organization_id', $user->organization_id);
+                }
+            })
+            ->orderBy('title')
+            ->get();
+
+        return view('modules.index', compact('modules', 'topics', 'chapters'));
     }
 
     public function create(): View

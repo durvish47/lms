@@ -31,14 +31,28 @@
 
     <div class="min-h-screen">
 
+        <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg">
+            Skip to main content
+        </a>
+
         @include('layouts.navigation')
+
+        <div class="pointer-events-none fixed right-4 top-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3">
+            @if(session('success'))
+                <x-flash-toast type="success" :message="session('success')" />
+            @endif
+
+            @if(session('error'))
+                <x-flash-toast type="error" :message="session('error')" />
+            @endif
+        </div>
 
         @isset($header)
 
-            <div class="bg-white border-b">
+            <div class="border-b border-slate-200 bg-white/95 backdrop-blur">
 
                 <div
-                    class="max-w-7xl mx-auto px-6 py-5">
+                    class="mx-auto max-w-7xl px-6 py-5">
 
                     {{ $header }}
 
@@ -49,22 +63,12 @@
         @endisset
 
         <main
-            class="max-w-7xl mx-auto px-6 py-8">
-
-            @if(session('success'))
-                <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                    {{ session('error') }}
-                </div>
-            @endif
+            id="main-content"
+            class="mx-auto max-w-7xl px-6 py-8"
+            tabindex="-1">
 
             @if($errors->any())
-                <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm" role="alert" aria-live="assertive">
                     <p class="font-semibold">Please fix the following:</p>
                     <ul class="mt-2 list-disc space-y-1 pl-5">
                         @foreach($errors->all() as $error)

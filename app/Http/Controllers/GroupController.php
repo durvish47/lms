@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Group;
 use App\Models\User;
+use App\Models\Organization;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -70,9 +71,25 @@ class GroupController extends Controller
         ->paginate(15)
         ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? Organization::orderBy('name')->get()
+            : collect();
+
+        $trainers = User::role('trainer')
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('name')
+            ->get();
+
         return view(
             'groups.index',
-            compact('groups')
+            compact('groups', 'organizations', 'trainers')
         );
     }
 

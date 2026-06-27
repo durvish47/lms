@@ -98,9 +98,37 @@ class QuizController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? \App\Models\Organization::orderBy('name')->get()
+            : collect();
+
+        $topics = Topic::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->where('organization_id', $organizationId)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('title')
+            ->get();
+
+        $chapters = Chapter::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationId,
+                fn ($query) => $query->whereHas('topic', fn ($topicQuery) => $topicQuery->where('organization_id', $organizationId))
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->whereHas('topic', fn ($topicQuery) => $topicQuery->where('organization_id', $user->organization_id))
+            )
+            ->orderBy('title')
+            ->get();
+
         return view(
             'quizzes.index',
-            compact('quizzes')
+            compact('quizzes', 'organizations', 'topics', 'chapters')
         );
     }
 

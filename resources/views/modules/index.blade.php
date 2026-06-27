@@ -12,6 +12,46 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-5">
+                <label for="modules-search" class="sr-only">Search modules</label>
+                <input id="modules-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search modules" class="rounded-xl border-slate-300">
+                <label for="modules-topic" class="sr-only">Topic</label>
+                <select id="modules-topic" name="topic_id" class="rounded-xl border-slate-300">
+                    <option value="">All Topics</option>
+                    @foreach($topics as $topic)
+                        <option value="{{ $topic->id }}" @selected((string) request('topic_id') === (string) $topic->id)>{{ $topic->title }}</option>
+                    @endforeach
+                </select>
+                <label for="modules-chapter" class="sr-only">Chapter</label>
+                <select id="modules-chapter" name="chapter_id" class="rounded-xl border-slate-300">
+                    <option value="">All Chapters</option>
+                    @foreach($chapters as $chapter)
+                        <option value="{{ $chapter->id }}" @selected((string) request('chapter_id') === (string) $chapter->id)>{{ $chapter->title }}</option>
+                    @endforeach
+                </select>
+                <label for="modules-content-type" class="sr-only">Content type</label>
+                <select id="modules-content-type" name="content_type" class="rounded-xl border-slate-300">
+                    <option value="">All Content Types</option>
+                    <option value="text" @selected(request('content_type') === 'text')>Text</option>
+                    <option value="video" @selected(request('content_type') === 'video')>Video</option>
+                    <option value="pdf" @selected(request('content_type') === 'pdf')>PDF</option>
+                    <option value="audio" @selected(request('content_type') === 'audio')>Audio</option>
+                    <option value="link" @selected(request('content_type') === 'link')>Link</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
+                    <a href="{{ route('modules.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
+                </div>
+                <div class="md:col-span-5">
+                    <label for="modules-published" class="sr-only">Publication state</label>
+                    <select id="modules-published" name="published" class="rounded-xl border-slate-300">
+                        <option value="">All Publication States</option>
+                        <option value="published" @selected(request('published') === 'published')>Published</option>
+                        <option value="draft" @selected(request('published') === 'draft')>Draft</option>
+                    </select>
+                </div>
+            </form>
+
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 @forelse($modules as $module)
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

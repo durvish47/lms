@@ -1,74 +1,47 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Create Chapter
-        </h2>
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Create Chapter</h2>
+            <p class="page-subtitle">Add a new chapter under an existing topic.</p>
+        </div>
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-4xl mx-auto bg-white p-6 shadow rounded">
-
-            <form method="POST" action="{{ route('chapters.store') }}">
+        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('chapters.store') }}" class="page-card space-y-5">
                 @csrf
 
-                <div class="mb-4">
-                    <label>Topic</label>
-
-                    <select
-                        name="topic_id"
-                        class="border rounded w-full p-2"
-                        required
-                    >
+                <div class="space-y-2">
+                    <label for="topic_id">Topic</label>
+                    <select id="topic_id" name="topic_id" required>
                         @foreach($topics as $topic)
-
-                            <option value="{{ $topic->id }}">
-                                {{ $topic->title }}
-                            </option>
-
+                            <option value="{{ $topic->id }}" @selected(old('topic_id') == $topic->id)>{{ $topic->title }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="mb-4">
-                    <label>Title</label>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="title">Title</label>
+                        <input id="title" type="text" name="title" value="{{ old('title') }}" required>
+                    </div>
 
-                    <input
-                        type="text"
-                        name="title"
-                        class="border rounded w-full p-2"
-                        required
-                    >
+                    <div class="space-y-2">
+                        <label for="sort_order">Sort Order</label>
+                        <input id="sort_order" type="number" name="sort_order" value="{{ old('sort_order', 1) }}" min="1">
+                    </div>
                 </div>
 
-                <div class="mb-4">
-                    <label>Description</label>
-
-                    <textarea
-                        name="description"
-                        rows="5"
-                        class="border rounded w-full p-2"
-                    ></textarea>
+                <div class="space-y-2">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="5">{{ old('description') }}</textarea>
                 </div>
 
-                <div class="mb-4">
-                    <label>Sort Order</label>
-
-                    <input
-                        type="number"
-                        name="sort_order"
-                        value="1"
-                        class="border rounded w-full p-2"
-                    >
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <a href="{{ route('chapters.index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Save Chapter</button>
                 </div>
-
-                <button
-                    type="submit"
-                    class="bg-blue-600 text-white px-4 py-2 rounded">
-                    Save Chapter
-                </button>
-
             </form>
-
         </div>
     </div>
 </x-app-layout>

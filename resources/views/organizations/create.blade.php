@@ -1,50 +1,45 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Create Organization
-        </h2>
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Create Organization</h2>
+            <p class="page-subtitle">Add a new tenant organization and contact details.</p>
+        </div>
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-4xl mx-auto">
-
-            <form method="POST" action="{{ route('organizations.store') }}">
+        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('organizations.store') }}" class="page-card space-y-5">
                 @csrf
 
-                <div class="mb-4">
-                    <label>Name</label>
-                    <input type="text"
-                           name="name"
-                           class="border rounded w-full p-2">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="name">Name</label>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}" required>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="slug">Slug</label>
+                        <input id="slug" type="text" name="slug" value="{{ old('slug') }}" required>
+                    </div>
                 </div>
 
-                <div class="mb-4">
-                    <label>Slug</label>
-                    <input type="text"
-                           name="slug"
-                           class="border rounded w-full p-2">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div class="space-y-2">
+                        <label for="email">Email</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="phone">Phone</label>
+                        <input id="phone" type="text" name="phone" value="{{ old('phone') }}">
+                    </div>
                 </div>
 
-                <div class="mb-4">
-                    <label>Email</label>
-                    <input type="email"
-                           name="email"
-                           class="border rounded w-full p-2">
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <a href="{{ route('organizations.index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Save Organization</button>
                 </div>
-
-                <div class="mb-4">
-                    <label>Phone</label>
-                    <input type="text"
-                           name="phone"
-                           class="border rounded w-full p-2">
-                </div>
-
-                <button
-                    class="bg-green-600 text-white px-4 py-2 rounded">
-                    Save
-                </button>
             </form>
-
         </div>
     </div>
 </x-app-layout>

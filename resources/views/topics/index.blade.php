@@ -12,6 +12,36 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-5">
+                <label for="topics-search" class="sr-only">Search topics</label>
+                <input id="topics-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search topics" class="rounded-xl border-slate-300">
+                <label for="topics-published" class="sr-only">Publication state</label>
+                <select id="topics-published" name="published" class="rounded-xl border-slate-300">
+                    <option value="">All Publication States</option>
+                    <option value="published" @selected(request('published') === 'published')>Published</option>
+                    <option value="draft" @selected(request('published') === 'draft')>Draft</option>
+                </select>
+                <label for="topics-self-enrollment" class="sr-only">Self enrollment</label>
+                <select id="topics-self-enrollment" name="self_enrollment" class="rounded-xl border-slate-300">
+                    <option value="">All Self Enrollment States</option>
+                    <option value="enabled" @selected(request('self_enrollment') === 'enabled')>Enabled</option>
+                    <option value="disabled" @selected(request('self_enrollment') === 'disabled')>Disabled</option>
+                </select>
+                @if(auth()->user()->isSuperAdmin())
+                    <label for="topics-organization" class="sr-only">Organization</label>
+                    <select id="topics-organization" name="organization_id" class="rounded-xl border-slate-300">
+                        <option value="">All Organizations</option>
+                        @foreach($organizations as $organization)
+                            <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                <div class="flex gap-2 {{ auth()->user()->isSuperAdmin() ? '' : 'md:col-span-2' }}">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
+                    <a href="{{ route('topics.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
+                </div>
+            </form>
+
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 @forelse($topics as $topic)
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

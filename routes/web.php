@@ -22,6 +22,8 @@ use App\Http\Controllers\TrainerDashboardController;
 use App\Http\Controllers\CourseCatalogController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\AssignmentSubmissionController;
 
 
 Route::get('/', function () {
@@ -361,6 +363,31 @@ Route::middleware([
     Route::patch('/enrollments/{enrollment}',
         [EnrollmentController::class, 'update']
     )->name('enrollments.update');
+
+    Route::resource(
+        'assignments',
+        AssignmentController::class
+    );
+
+    Route::patch(
+        '/assignments/{assignment}/publish',
+        [AssignmentController::class, 'togglePublish']
+    )->name('assignments.publish');
+
+    Route::get(
+        '/assignments/{assignment}/submissions/{submission}',
+        [AssignmentSubmissionController::class, 'review']
+    )->name('assignments.submissions.review');
+
+    Route::patch(
+        '/assignments/{assignment}/submissions/{submission}',
+        [AssignmentSubmissionController::class, 'update']
+    )->name('assignments.submissions.update');
+
+    Route::get(
+        '/assignments/{assignment}/submissions/{submission}/attachments/{attachment}',
+        [AssignmentSubmissionController::class, 'downloadAttachment']
+    )->name('assignments.submissions.attachments.download');
 });
 
 Route::middleware([
@@ -451,6 +478,26 @@ Route::middleware([
         '/verify/{certificateNumber}',
         [CertificateController::class, 'verify']
     )->name('certificates.verify');
+
+    Route::get(
+        '/my-assignments',
+        [AssignmentSubmissionController::class, 'index']
+    )->name('my-assignments.index');
+
+    Route::get(
+        '/my-assignments/{assignment}',
+        [AssignmentSubmissionController::class, 'show']
+    )->name('my-assignments.show');
+
+    Route::get(
+        '/my-assignments/{assignment}/submit',
+        [AssignmentSubmissionController::class, 'create']
+    )->name('my-assignments.create');
+
+    Route::post(
+        '/my-assignments/{assignment}/submit',
+        [AssignmentSubmissionController::class, 'store']
+    )->name('my-assignments.store');
 });
 
 Route::get('/dashboard', function () {

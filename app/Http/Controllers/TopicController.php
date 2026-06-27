@@ -60,7 +60,11 @@ class TopicController extends Controller
         ->paginate(15)
         ->withQueryString();
 
-        return view('topics.index', compact('topics'));
+        $organizations = $user->isSuperAdmin()
+            ? Organization::orderBy('name')->get()
+            : collect();
+
+        return view('topics.index', compact('topics', 'organizations'));
     }
 
     public function create(): View
