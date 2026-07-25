@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Assignment;
 use App\Models\Group;
 use App\Models\User;
 use App\Models\Organization;
@@ -16,32 +17,31 @@ class GroupController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'organization_id' => ['nullable', 'integer'],
+            'organization_ids' => ['nullable', 'array'],
+            'organization_ids.*' => ['integer'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
-            'trainer_id' => ['nullable', 'integer'],
+            'trainer_ids' => ['nullable', 'array'],
+            'trainer_ids.*' => ['integer'],
         ]);
 
         $search = trim((string) $request->query('search', ''));
-        $organizationId = $user->isSuperAdmin()
-            ? ($validated['organization_id'] ?? null)
-            : $user->organization_id;
-
-        if ($user->isSuperAdmin() && $organizationId) {
-            abort_unless(
-                \App\Models\Organization::whereKey($organizationId)->exists(),
-                403
-            );
-        }
+        $organizationIds = collect($validated['organization_ids'] ?? [])
+            ->filter()
+            ->map(fn ($organizationId) => (int) $organizationId)
+            ->unique()
+            ->values();
+        $trainerIds = collect($validated['trainer_ids'] ?? [])
+            ->filter()
+            ->map(fn ($trainerId) => (int) $trainerId)
+            ->unique()
+            ->values();
 
         $groups = Group::with([
             'organization',
             'trainers',
             'learners'
         ])
-        ->when(
-            $user->isSuperAdmin() && $organizationId,
-            fn ($query) => $query->where('organization_id', $organizationId)
-        )
+        ->when($user->isSuperAdmin() && $organizationIds->isNotEmpty(), fn ($query) => $query->whereIn('organization_id', $organizationIds))
         ->when(
             ! $user->isSuperAdmin(),
             fn ($query) => $query->where(
@@ -64,8 +64,8 @@ class GroupController extends Controller
             fn ($query) => $query->where('status', $validated['status'])
         )
         ->when(
-            ! empty($validated['trainer_id'] ?? null),
-            fn ($query) => $query->whereHas('trainers', fn ($trainerQuery) => $trainerQuery->whereKey($validated['trainer_id']))
+            $trainerIds->isNotEmpty(),
+            fn ($query) => $query->whereHas('trainers', fn ($trainerQuery) => $trainerQuery->whereIn('users.id', $trainerIds))
         )
         ->latest()
         ->paginate(15)
@@ -77,8 +77,8 @@ class GroupController extends Controller
 
         $trainers = User::role('trainer')
             ->when(
-                $user->isSuperAdmin() && $organizationId,
-                fn ($query) => $query->where('organization_id', $organizationId)
+                $user->isSuperAdmin() && $organizationIds->isNotEmpty(),
+                fn ($query) => $query->whereIn('organization_id', $organizationIds)
             )
             ->when(
                 ! $user->isSuperAdmin(),
@@ -98,6 +98,7 @@ class GroupController extends Controller
         $user = auth()->user();
 
         $trainers = User::role('trainer')
+            ->with('organization:id,name')
             ->when(
                 !$user->isSuperAdmin(),
                 fn ($query) => $query->where(
@@ -105,9 +106,11 @@ class GroupController extends Controller
                     $user->organization_id
                 )
             )
+            ->orderBy('name')
             ->get();
 
         $learners = User::role('learner')
+            ->with('organization:id,name')
             ->when(
                 !$user->isSuperAdmin(),
                 fn ($query) => $query->where(
@@ -115,6 +118,7 @@ class GroupController extends Controller
                     $user->organization_id
                 )
             )
+            ->orderBy('name')
             ->get();
 
         return view(
@@ -210,7 +214,7 @@ class GroupController extends Controller
 
     public function show(Group $group)
     {
-        $this->authorizeGroup($group);
+        $this->authorizeGroupView($group);
 
         $group->load([
             'organization',
@@ -218,9 +222,20 @@ class GroupController extends Controller
             'learners'
         ]);
 
+        $assignments = Assignment::query()
+            ->select('id', 'topic_id', 'created_by', 'title', 'due_date', 'status', 'max_marks')
+            ->with([
+                'topic:id,title',
+                'creator:id,name',
+            ])
+            ->withCount('submissions')
+            ->whereHas('groups', fn ($query) => $query->whereKey($group->id))
+            ->latest()
+            ->get();
+
         return view(
             'groups.show',
-            compact('group')
+            compact('group', 'assignments')
         );
     }
 
@@ -228,9 +243,10 @@ class GroupController extends Controller
     {
         $user = auth()->user();
 
-        $this->authorizeGroup($group);
+        $this->authorizeGroupManage($group);
 
         $trainers = User::role('trainer')
+            ->with('organization:id,name')
             ->when(
                 !$user->isSuperAdmin(),
                 fn ($query) => $query->where(
@@ -238,9 +254,11 @@ class GroupController extends Controller
                     $user->organization_id
                 )
             )
+            ->orderBy('name')
             ->get();
 
         $learners = User::role('learner')
+            ->with('organization:id,name')
             ->when(
                 !$user->isSuperAdmin(),
                 fn ($query) => $query->where(
@@ -248,6 +266,7 @@ class GroupController extends Controller
                     $user->organization_id
                 )
             )
+            ->orderBy('name')
             ->get();
 
         return view(
@@ -262,7 +281,7 @@ class GroupController extends Controller
 
     public function update(Group $group)
     {
-        $this->authorizeGroup($group);
+        $this->authorizeGroupManage($group);
 
         $user = auth()->user();
         $trainerIds = (array) request('trainers', []);
@@ -343,7 +362,7 @@ class GroupController extends Controller
 
     public function destroy(Group $group)
     {
-        $this->authorizeGroup($group);
+        $this->authorizeGroupManage($group);
 
         if (
             $group->trainers()->exists()
@@ -367,13 +386,25 @@ class GroupController extends Controller
             );
     }
 
-    private function authorizeGroup(Group $group): void
+    private function authorizeGroupView(Group $group): void
     {
         $user = auth()->user();
 
         abort_unless(
             $user->isSuperAdmin()
-                || $group->organization_id === $user->organization_id,
+                || ($user->isAdmin() && $group->organization_id === $user->organization_id)
+                || ($user->isTrainer() && $group->trainers()->whereKey($user->id)->exists()),
+            403
+        );
+    }
+
+    private function authorizeGroupManage(Group $group): void
+    {
+        $user = auth()->user();
+
+        abort_unless(
+            $user->isSuperAdmin()
+                || ($user->isAdmin() && $group->organization_id === $user->organization_id),
             403
         );
     }

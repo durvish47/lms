@@ -32,9 +32,11 @@ class LearnerDashboardController extends Controller
         $bestScore = (float) ($quizStats->best_score ?? 0);
         $averageScore = round((float) ($quizStats->average_score ?? 0), 2);
 
-        $recentAttempts = QuizAttempt::with('quiz')
+        $recentAttempts = QuizAttempt::query()
+            ->select('id', 'quiz_id', 'user_id', 'score_percentage', 'is_passed', 'created_at')
+            ->with('quiz:id,title')
             ->where('user_id', $userId)
-            ->latest()
+            ->latest('id')
             ->take(5)
             ->get();
 
@@ -42,9 +44,11 @@ class LearnerDashboardController extends Controller
             ? round(($completedModules / ($completedModules + $pendingModules)) * 100)
             : 0;
 
-        $activeEnrollments = Enrollment::with('topic')
+        $activeEnrollments = Enrollment::query()
+            ->select('id', 'user_id', 'topic_id', 'progress_percent', 'status', 'completed_at', 'created_at')
+            ->with('topic:id,title,organization_id')
             ->where('user_id', $userId)
-            ->latest()
+            ->latest('id')
             ->take(3)
             ->get();
 

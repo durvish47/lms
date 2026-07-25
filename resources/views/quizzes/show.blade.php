@@ -62,18 +62,31 @@
             </div>
 
             <div class="grid gap-6 md:grid-cols-2">
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <h3 class="text-lg font-semibold text-slate-900">Questions</h3>
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-2">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-semibold text-slate-900">Questions</h3>
+                            <p class="mt-1 text-sm text-slate-500">Ordered as they appear in the quiz.</p>
+                        </div>
+                        <a href="{{ route('quizzes.questions.edit', $quiz) }}" class="inline-flex items-center justify-center rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100">Manage Order</a>
+                    </div>
+
                     <div class="mt-4 space-y-3">
                         @forelse($quiz->questions as $question)
-                            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">{{ $question->question_code }} - {{ \Illuminate\Support\Str::limit($question->question_text, 80) }}</div>
+                            <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-900">{{ \Illuminate\Support\Str::limit($question->question_text, 90) }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ $question->question_code }}</p>
+                                </div>
+                                <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">#{{ $question->pivot->sort_order }}</span>
+                            </div>
                         @empty
                             <p class="text-sm text-slate-500">No questions linked.</p>
                         @endforelse
                     </div>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-2">
                     <h3 class="text-lg font-semibold text-slate-900">Attempts</h3>
                     <div class="mt-4 space-y-3">
                         @forelse($quiz->attempts as $attempt)

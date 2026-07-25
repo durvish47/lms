@@ -15,13 +15,13 @@
             <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
                 <label for="chapters-search" class="sr-only">Search chapters</label>
                 <input id="chapters-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search chapters" class="rounded-xl border-slate-300">
-                <label for="chapters-topic" class="sr-only">Topic</label>
-                <select id="chapters-topic" name="topic_id" class="rounded-xl border-slate-300">
-                    <option value="">All Topics</option>
-                    @foreach($topics as $topic)
-                        <option value="{{ $topic->id }}" @selected((string) request('topic_id') === (string) $topic->id)>{{ $topic->title }}</option>
-                    @endforeach
-                </select>
+                <x-searchable-multi-select
+                    name="topic_ids"
+                    label="Topics"
+                    placeholder="Select topics"
+                    :options="$topics->map(fn ($topic) => ['value' => $topic->id, 'label' => $topic->title])"
+                    :selected="request()->collect('topic_ids')->map(fn ($id) => (string) $id)->all()"
+                />
                 <label for="chapters-published" class="sr-only">Publication state</label>
                 <select id="chapters-published" name="published" class="rounded-xl border-slate-300">
                     <option value="">All Publication States</option>
@@ -50,7 +50,7 @@
                         <p class="mt-4 text-sm leading-6 text-slate-600">{{ $chapter->description ?: 'No description available.' }}</p>
 
                         <div class="mt-4 text-sm text-slate-600">
-                            Sort Order: <span class="font-semibold text-slate-900">{{ $chapter->sort_order }}</span>
+                            Chapter Order: <span class="font-semibold text-slate-900">{{ $chapter->sort_order }}</span>
                         </div>
 
                         <div class="mt-6 flex flex-wrap gap-2">
@@ -79,4 +79,5 @@
             @endif
         </div>
     </div>
+
 </x-app-layout>

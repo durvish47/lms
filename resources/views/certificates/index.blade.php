@@ -8,6 +8,15 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-3">
+                <label for="certificates-search" class="sr-only">Search certificates</label>
+                <input id="certificates-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search by certificate number or topic" class="rounded-xl border-slate-300 md:col-span-2">
+                <div class="flex gap-2 md:col-span-1">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Search</button>
+                    <a href="{{ route('certificates.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset</a>
+                </div>
+            </form>
+
             @if($certificates->count())
                 <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                     @foreach($certificates as $certificate)

@@ -3,19 +3,19 @@
         <div class="rounded-3xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 p-6 text-white shadow-lg sm:p-8">
             <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-2xl">
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-100/80">Learner</p>
+                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-50">Learner</p>
                     <h2 class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
                         Welcome back, {{ auth()->user()->name }}
                     </h2>
-                    <p class="mt-3 max-w-xl text-sm leading-6 text-indigo-100 sm:text-base">
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-indigo-50 sm:text-base">
                         Keep learning, track your progress, and return to your current courses quickly.
                     </p>
                 </div>
 
                 <div class="rounded-3xl border border-white/10 bg-white/10 px-6 py-5 text-center backdrop-blur">
-                    <div class="text-xs uppercase tracking-[0.2em] text-indigo-100/80">Overall Progress</div>
+                    <div class="text-xs uppercase tracking-[0.2em] text-indigo-50">Overall Progress</div>
                     <div class="mt-2 text-5xl font-semibold sm:text-6xl">{{ $totalProgress }}%</div>
-                    <div class="mt-2 text-sm text-indigo-100/80">Across active enrollments</div>
+                    <div class="mt-2 text-sm text-indigo-50">Across active enrollments</div>
                 </div>
             </div>
         </div>
@@ -147,7 +147,15 @@
                             </a>
                             <a href="{{ route('my-assignments.index') }}" class="btn-secondary w-full">
                                 <x-icon name="assignment" class="h-4 w-4" />
-                                My Assignments
+                                Submit Assignments
+                            </a>
+                            <a href="{{ route('chats.index') }}" class="btn-secondary w-full">
+                                <x-icon name="users" class="h-4 w-4" />
+                                Group Chat
+                            </a>
+                            <a href="{{ route('study-ai.index') }}" class="btn-secondary w-full">
+                                <x-icon name="learning" class="h-4 w-4" />
+                                AI Study Chat
                             </a>
                             <a href="{{ route('my-quizzes.index') }}" class="btn-secondary w-full">
                                 <x-icon name="quiz" class="h-4 w-4" />

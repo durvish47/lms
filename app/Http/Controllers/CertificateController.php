@@ -3,16 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\Certificate;
+use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class CertificateController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         abort_unless(
             auth()->user()->isLearner(),
             403
         );
+
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $search = trim((string) $request->query('search', ''));
 
         $certificates = Certificate::with([
             'topic',
@@ -22,6 +29,12 @@ class CertificateController extends Controller
             'user_id',
             auth()->id()
         )
+        ->when($search !== '', function ($query) use ($search) {
+            $query->where(function ($nested) use ($search) {
+                $nested->where('certificate_number', 'like', "%{$search}%")
+                    ->orWhereHas('topic', fn ($topicQuery) => $topicQuery->where('title', 'like', "%{$search}%"));
+            });
+        })
         ->latest()
         ->paginate(12)
         ->withQueryString();

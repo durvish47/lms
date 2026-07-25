@@ -12,6 +12,9 @@ class Organization extends Model
         'slug',
         'email',
         'phone',
+        'contact_name',
+        'contact_email',
+        'description',
         'status',
     ];
 

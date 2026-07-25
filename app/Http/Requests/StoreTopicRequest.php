@@ -17,6 +17,7 @@ class StoreTopicRequest extends FormRequest
             'title' => ['required', 'max:255'],
             'description' => ['nullable'],
             'organization_id' => ['nullable', 'exists:organizations,id'],
+            'final_assessment_quiz_id' => ['nullable', 'exists:quizzes,id'],
         ];
     }
 }

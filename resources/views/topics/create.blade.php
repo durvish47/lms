@@ -21,15 +21,21 @@
                     <textarea id="description" name="description" rows="5" placeholder="Describe this topic...">{{ old('description') }}</textarea>
                 </div>
 
-                <div class="space-y-2">
-                    <label for="organization_id">Organization</label>
-                    <select id="organization_id" name="organization_id">
-                        <option value="">Independent Topic</option>
-                        @foreach($organizations as $organization)
-                            <option value="{{ $organization->id }}" @selected(old('organization_id') == $organization->id)>{{ $organization->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                @if(auth()->user()->isSuperAdmin())
+                    <div class="space-y-2">
+                        <label for="organization_id">Organization</label>
+                        <select id="organization_id" name="organization_id">
+                            <option value="">Independent Topic</option>
+                            @foreach($organizations as $organization)
+                                <option value="{{ $organization->id }}" @selected(old('organization_id') == $organization->id)>{{ $organization->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @else
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                        This topic will be created inside your organization automatically.
+                    </div>
+                @endif
 
                 <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
                     <label class="flex items-start gap-3 cursor-pointer">

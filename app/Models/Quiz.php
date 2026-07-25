@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Quiz extends Model
 {
@@ -24,6 +25,11 @@ class Quiz extends Model
         return $this->belongsTo(Topic::class);
     }
 
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function chapter()
     {
         return $this->belongsTo(Chapter::class);
@@ -34,7 +40,7 @@ class Quiz extends Model
         return $this->belongsToMany(
             Question::class,
             'quiz_question'
-        )->withPivot('sort_order');
+        )->withPivot('sort_order')->orderByPivot('sort_order');
     }
 
     public function attempts()

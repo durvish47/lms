@@ -2,249 +2,158 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Quiz;
-use App\Models\QuizAttempt;
-use App\Models\QuestionAttempt;
-use Illuminate\Http\Request;
 use App\Models\Badge;
 use App\Models\Certificate;
+use App\Models\Enrollment;
+use App\Models\Module;
+use App\Models\ModuleProgress;
+use App\Models\QuestionAttempt;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use Illuminate\Http\Request;
 
 class QuizAttemptController extends Controller
 {
     public function index()
     {
-        abort_unless(
-            auth()->user()->isLearner(),
-            403
-        );
+        abort_unless(auth()->user()->isLearner(), 403);
 
-        $quizzes = Quiz::with([
-            'topic',
-            'chapter'
-        ])
-        ->where('is_published', true)
-        ->whereHas(
-            'topic.enrollments',
-            fn ($query) => $query->where(
-                'user_id',
-                auth()->id()
-            )
-        )
-        ->latest()
-        ->get();
+        $search = trim((string) request()->query('search', ''));
 
-        return view(
-            'quiz-attempts.index',
-            compact('quizzes')
-        );
+        $quizzes = Quiz::query()
+            ->select('id', 'organization_id', 'topic_id', 'chapter_id', 'title', 'description', 'passing_percentage', 'max_attempts', 'is_published', 'created_at')
+            ->with([
+                'topic:id,title',
+                'chapter:id,title',
+            ])
+            ->where('is_published', true)
+            ->whereHas('topic.enrollments', fn ($query) => $query->where('user_id', auth()->id()))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhereHas('topic', fn ($topicQuery) => $topicQuery->where('title', 'like', "%{$search}%"))
+                        ->orWhereHas('chapter', fn ($chapterQuery) => $chapterQuery->where('title', 'like', "%{$search}%"));
+                });
+            })
+            ->latest('id')
+            ->get();
+
+        return view('quiz-attempts.index', compact('quizzes'));
     }
 
     public function start(Quiz $quiz)
     {
-        abort_unless(
-            auth()->user()->isLearner(),
-            403
-        );
-
-        abort_unless(
-            $quiz->is_published,
-            403
-        );
-
-        $attemptCount = QuizAttempt::where(
-            'quiz_id',
-            $quiz->id
-        )
-        ->where(
-            'user_id',
-            auth()->id()
-        )
-        ->count();
-
-        if (
-            $attemptCount >= $quiz->max_attempts
-        ) {
-
-            return redirect()
-                ->route('my-quizzes.index')
-                ->with(
-                    'error',
-                    'Maximum attempts reached.'
-                );
-        }
-
-        $quiz->load([
-            'topic.chapters.modules',
-            'questions.options',
-        ]);
+        abort_unless(auth()->user()->isLearner(), 403);
+        abort_unless($quiz->is_published, 403);
 
         $userId = auth()->id();
 
+        $attemptCount = QuizAttempt::where('quiz_id', $quiz->id)
+            ->where('user_id', $userId)
+            ->count();
+
+        if ($attemptCount >= $quiz->max_attempts) {
+            return redirect()
+                ->route('my-quizzes.index')
+                ->with('error', 'Maximum attempts reached.');
+        }
+
+        $quiz->load([
+            'topic:id,title',
+            'questions' => fn ($query) => $query
+                ->select('questions.id', 'questions.question_text', 'questions.question_type', 'questions.correct_answer_text', 'questions.marks')
+                ->with([
+                    'options' => fn ($optionQuery) => $optionQuery
+                        ->select('question_options.id', 'question_options.question_id', 'question_options.option_text', 'question_options.is_correct'),
+                ]),
+        ]);
+
         abort_unless(
             $quiz->topic
-            && \App\Models\Enrollment::where(
-                'user_id',
-                $userId
-            )
-            ->where(
-                'topic_id',
-                $quiz->topic->id
-            )
-            ->exists(),
+                && Enrollment::where('user_id', $userId)
+                    ->where('topic_id', $quiz->topic->id)
+                    ->exists(),
             403
         );
 
-        $completedModuleIds = \App\Models\ModuleProgress::where('user_id', $userId)
-            ->where('progress_percent', 100)
-            ->pluck('module_id')
-            ->all();
+        $totalModules = Module::query()
+            ->whereHas('chapter', fn ($chapterQuery) => $chapterQuery->where('topic_id', $quiz->topic->id))
+            ->count();
 
-        $totalModules = 0;
-        $completedModules = 0;
-
-        foreach ($quiz->topic->chapters as $chapter) {
-            $chapterModuleIds = $chapter->modules->pluck('id')->all();
-
-            $totalModules += count($chapterModuleIds);
-            $completedModules += count(array_intersect($chapterModuleIds, $completedModuleIds));
-        }
+        $completedModules = ModuleProgress::query()
+            ->join('modules', 'modules.id', '=', 'module_progress.module_id')
+            ->join('chapters', 'chapters.id', '=', 'modules.chapter_id')
+            ->where('module_progress.user_id', $userId)
+            ->where('module_progress.progress_percent', 100)
+            ->where('chapters.topic_id', $quiz->topic->id)
+            ->count();
 
         if ($totalModules > 0) {
-
-            $progress =
-                round(
-                    ($completedModules /
-                    $totalModules)
-                    * 100
-                );
+            $progress = round(($completedModules / $totalModules) * 100);
 
             if ($progress < 100) {
-
                 return redirect()
                     ->back()
-                    ->with(
-                        'error',
-                        'Complete all modules before taking the final assessment.'
-                    );
+                    ->with('error', 'Complete all modules before taking the final assessment.');
             }
         }
 
-        return view(
-            'quiz-attempts.start',
-            compact('quiz')
-        );
+        return view('quiz-attempts.start', compact('quiz'));
     }
 
-    public function submit(
-        Request $request,
-        Quiz $quiz
-    ) {
-
-        abort_unless(
-            auth()->user()->isLearner(),
-            403
-        );
-
+    public function submit(Request $request, Quiz $quiz)
+    {
+        abort_unless(auth()->user()->isLearner(), 403);
         abort_unless($quiz->is_published, 403);
 
-        $quiz->load('topic');
+        $quiz->load('topic:id,title');
 
         abort_unless(
             $quiz->topic
-            && \App\Models\Enrollment::where(
-                'user_id',
-                auth()->id()
-            )
-            ->where(
-                'topic_id',
-                $quiz->topic->id
-            )
-            ->exists(),
+                && Enrollment::where('user_id', auth()->id())
+                    ->where('topic_id', $quiz->topic->id)
+                    ->exists(),
             403
         );
 
-        $attemptNumber =
-            QuizAttempt::where(
-                'quiz_id',
-                $quiz->id
-            )
-            ->where(
-                'user_id',
-                auth()->id()
-            )
+        $attemptNumber = QuizAttempt::where('quiz_id', $quiz->id)
+            ->where('user_id', auth()->id())
             ->count() + 1;
 
         $attempt = QuizAttempt::create([
-
-            'quiz_id' =>
-                $quiz->id,
-
-            'user_id' =>
-                auth()->id(),
-
-            'attempt_number' =>
-                $attemptNumber,
-
-            'started_at' =>
-                now(),
-
-            'submitted_at' =>
-                now(),
+            'quiz_id' => $quiz->id,
+            'user_id' => auth()->id(),
+            'attempt_number' => $attemptNumber,
+            'started_at' => now(),
+            'submitted_at' => now(),
         ]);
 
+        $quiz->load([
+            'questions' => fn ($query) => $query
+                ->select('questions.id', 'questions.question_text', 'questions.question_type', 'questions.correct_answer_text', 'questions.marks')
+                ->with([
+                    'options' => fn ($optionQuery) => $optionQuery
+                        ->select('question_options.id', 'question_options.question_id', 'question_options.option_text', 'question_options.is_correct'),
+                ]),
+        ]);
+
+        $totalQuestions = $quiz->questions->count();
         $correctAnswers = 0;
 
-        $quiz->load('questions.options');
-        $totalQuestions = $quiz->questions->count();
-
-        foreach (
-            $quiz->questions as $question
-        ) {
-
+        foreach ($quiz->questions as $question) {
             $isCorrect = false;
-
             $selectedOptionId = null;
-
             $answerText = null;
 
-            if (
-                $question->question_type
-                === 'fill_blank'
-            ) {
+            if ($question->question_type === 'fill_blank') {
+                $answerText = $request->input('question_' . $question->id);
 
-                $answerText =
-                    $request->input(
-                        'question_' .
-                        $question->id
-                    );
-
-                $isCorrect =
-                    strtolower(
-                        trim(
-                            $answerText ?? ''
-                        )
-                    )
-                    ===
-                    strtolower(
-                        trim(
-                            $question
-                                ->correct_answer_text
-                        )
-                    );
-
+                $isCorrect = strtolower(trim($answerText ?? '')) === strtolower(trim($question->correct_answer_text));
             } else {
-
-                $selectedOptionId =
-                    $request->input(
-                        'question_' .
-                        $question->id
-                    );
-
+                $selectedOptionId = $request->input('question_' . $question->id);
                 $selected = $question->options->firstWhere('id', $selectedOptionId);
-
-                $isCorrect =
-                    $selected?->is_correct
-                    ?? false;
+                $isCorrect = (bool) ($selected?->is_correct ?? false);
             }
 
             if ($isCorrect) {
@@ -252,66 +161,27 @@ class QuizAttemptController extends Controller
             }
 
             QuestionAttempt::create([
-
-                'quiz_attempt_id' =>
-                    $attempt->id,
-
-                'question_id' =>
-                    $question->id,
-
-                'selected_option_id' =>
-                    $selectedOptionId,
-
-                'answer_text' =>
-                    $answerText,
-
-                'is_correct' =>
-                    $isCorrect,
-
-                'marks_awarded' =>
-                    $isCorrect
-                        ? $question->marks
-                        : 0,
+                'quiz_attempt_id' => $attempt->id,
+                'question_id' => $question->id,
+                'selected_option_id' => $selectedOptionId,
+                'answer_text' => $answerText,
+                'is_correct' => $isCorrect,
+                'marks_awarded' => $isCorrect ? $question->marks : 0,
             ]);
         }
 
-        $incorrectAnswers =
-            $totalQuestions
-            -
-            $correctAnswers;
-
-        $scorePercentage =
-            $totalQuestions > 0
-                ? (
-                    $correctAnswers
-                    /
-                    $totalQuestions
-                ) * 100
-                : 0;
-
-        $isPassed =
-        $scorePercentage >=
-        $quiz->passing_percentage;
+        $incorrectAnswers = $totalQuestions - $correctAnswers;
+        $scorePercentage = $totalQuestions > 0
+            ? ($correctAnswers / $totalQuestions) * 100
+            : 0;
+        $isPassed = $scorePercentage >= $quiz->passing_percentage;
 
         $attempt->update([
-
-            'total_questions' =>
-                $totalQuestions,
-
-            'correct_answers' =>
-                $correctAnswers,
-
-            'incorrect_answers' =>
-                $incorrectAnswers,
-
-            'score_percentage' =>
-                round(
-                    $scorePercentage,
-                    2
-                ),
-
-            'is_passed' =>
-                $isPassed,
+            'total_questions' => $totalQuestions,
+            'correct_answers' => $correctAnswers,
+            'incorrect_answers' => $incorrectAnswers,
+            'score_percentage' => round($scorePercentage, 2),
+            'is_passed' => $isPassed,
         ]);
 
         $awardedBadges = [];
@@ -336,15 +206,9 @@ class QuizAttemptController extends Controller
             $awardedBadges[] = $badge;
         };
 
-        $passedQuizzes = QuizAttempt::where(
-            'user_id',
-            auth()->id()
-        )
-        ->where(
-            'is_passed',
-            true
-        )
-        ->count();
+        $passedQuizzes = QuizAttempt::where('user_id', auth()->id())
+            ->where('is_passed', true)
+            ->count();
 
         if ($passedQuizzes >= 10) {
             $awardBadge('Knowledge Champion');
@@ -369,19 +233,13 @@ class QuizAttemptController extends Controller
                 ]
             );
 
-            \App\Models\Enrollment::where(
-                'user_id',
-                auth()->id()
-            )
-            ->where(
-                'topic_id',
-                $quiz->topic_id
-            )
-            ->update([
-                'progress_percent' => 100,
-                'completed_at' => now(),
-                'status' => 'completed',
-            ]);
+            Enrollment::where('user_id', auth()->id())
+                ->where('topic_id', $quiz->topic_id)
+                ->update([
+                    'progress_percent' => 100,
+                    'completed_at' => now(),
+                    'status' => 'completed',
+                ]);
         }
 
         return redirect()
@@ -389,21 +247,17 @@ class QuizAttemptController extends Controller
             ->with('awarded_badges', $awardedBadges);
     }
 
-    public function result(
-        QuizAttempt $attempt
-    ) {
-
-        abort_unless(
-            auth()->user()->id
-            ===
-            $attempt->user_id,
-            403
-        );
+    public function result(QuizAttempt $attempt)
+    {
+        abort_unless(auth()->user()->id === $attempt->user_id, 403);
 
         $attempt->load([
-            'quiz.topic',
-            'quiz.chapter',
-            'questionAttempts.question',
+            'quiz:id,topic_id,chapter_id,title',
+            'quiz.topic:id,title',
+            'quiz.chapter:id,title',
+            'questionAttempts' => fn ($query) => $query
+                ->select('id', 'quiz_attempt_id', 'question_id', 'selected_option_id', 'answer_text', 'is_correct', 'marks_awarded'),
+            'questionAttempts.question:id,question_text',
         ]);
 
         $certificate = null;
@@ -416,9 +270,6 @@ class QuizAttemptController extends Controller
 
         $awardedBadges = collect(session()->pull('awarded_badges', []));
 
-        return view(
-            'quiz-attempts.result',
-            compact('attempt', 'certificate', 'awardedBadges')
-        );
+        return view('quiz-attempts.result', compact('attempt', 'certificate', 'awardedBadges'));
     }
 }

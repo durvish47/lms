@@ -42,21 +42,21 @@
                 </div>
                 <div class="md:col-span-5 grid gap-3 md:grid-cols-2">
                     @if(auth()->user()->isSuperAdmin())
-                        <label for="questions-organization" class="sr-only">Organization</label>
-                        <select id="questions-organization" name="organization_id" class="rounded-xl border-slate-300">
-                            <option value="">All Organizations</option>
-                            @foreach($organizations as $organization)
-                                <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
-                            @endforeach
-                        </select>
+                        <x-searchable-multi-select
+                            name="organization_ids"
+                            label="Organizations"
+                            placeholder="Select organizations"
+                            :options="$organizations->map(fn ($organization) => ['value' => $organization->id, 'label' => $organization->name])"
+                            :selected="request()->collect('organization_ids')->map(fn ($id) => (string) $id)->all()"
+                        />
                     @endif
-                    <label for="questions-skill" class="sr-only">Skill</label>
-                    <select id="questions-skill" name="skill_id" class="rounded-xl border-slate-300">
-                        <option value="">All Skills</option>
-                        @foreach($skills as $skill)
-                            <option value="{{ $skill->id }}" @selected((string) request('skill_id') === (string) $skill->id)>{{ $skill->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-searchable-multi-select
+                        name="skill_ids"
+                        label="Skills"
+                        placeholder="Select skills"
+                        :options="$skills->map(fn ($skill) => ['value' => $skill->id, 'label' => $skill->name])"
+                        :selected="request()->collect('skill_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
                 </div>
             </form>
 

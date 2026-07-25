@@ -25,15 +25,27 @@
 
         </div>
 
-        <div class="bg-white/10 backdrop-blur rounded-3xl px-8 py-6 text-center">
+        <div class="flex flex-col gap-3">
 
-            <div class="text-sm text-green-100">
-                Completion Status
+            <div class="bg-white/10 backdrop-blur rounded-3xl px-8 py-6 text-center">
+
+                <div class="text-sm text-green-100">
+                    Completion Status
+                </div>
+
+                <div class="text-4xl font-bold mt-2">
+                    100%
+                </div>
+
             </div>
 
-            <div class="text-4xl font-bold mt-2">
-                100%
-            </div>
+            <a
+                href="{{ route('study-ai.index', ['topic_id' => $topic->id]) }}"
+                class="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50">
+
+                Study with AI
+
+            </a>
 
         </div>
 

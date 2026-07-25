@@ -21,13 +21,13 @@
                     <option value="published" @selected(request('status') === 'published')>Published</option>
                 </select>
                 @if(auth()->user()->isSuperAdmin())
-                    <label for="assignments-topic" class="sr-only">Topic</label>
-                    <select id="assignments-topic" name="topic_id" class="rounded-xl border-slate-300">
-                        <option value="">All Topics</option>
-                        @foreach($topics as $topic)
-                            <option value="{{ $topic->id }}" @selected((string) request('topic_id') === (string) $topic->id)>{{ $topic->title }}</option>
-                        @endforeach
-                    </select>
+                    <x-searchable-multi-select
+                        name="topic_ids"
+                        label="Topics"
+                        placeholder="Select topics"
+                        :options="$topics->map(fn ($topic) => ['value' => $topic->id, 'label' => $topic->title])"
+                        :selected="request()->collect('topic_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
                 @endif
                 <div class="flex gap-2">
                     <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>

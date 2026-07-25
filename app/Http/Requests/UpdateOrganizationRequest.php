@@ -25,14 +25,9 @@ class UpdateOrganizationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'max:255'],
-            'slug' => [
-                'required',
-                Rule::unique('organizations', 'slug')
-                    ->ignore($this->route('organization')),
-            ],
             'email' => ['nullable', 'email'],
             'phone' => ['nullable'],
-            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'status' => ['required', Rule::in(['active', 'pending', 'inactive'])],
         ];
     }
 }

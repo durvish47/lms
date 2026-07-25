@@ -19,29 +19,22 @@ class LearnerController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'organization_id' => ['nullable', 'integer'],
+            'organization_ids' => ['nullable', 'array'],
+            'organization_ids.*' => ['integer'],
             'user_type' => ['nullable', Rule::in(['independent', 'organization'])],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ]);
 
-        $organizationId = $user->isSuperAdmin()
-            ? ($validated['organization_id'] ?? null)
-            : $user->organization_id;
-
-        if ($user->isSuperAdmin() && $organizationId) {
-            abort_unless(
-                Organization::whereKey($organizationId)->exists(),
-                403
-            );
-        }
+        $organizationIds = collect($validated['organization_ids'] ?? [])
+            ->filter()
+            ->map(fn ($organizationId) => (int) $organizationId)
+            ->unique()
+            ->values();
 
         $search = trim((string) $request->query('search', ''));
 
         $learners = User::role('learner')
-            ->when(
-                $user->isSuperAdmin() && $organizationId,
-                fn ($query) => $query->where('organization_id', $organizationId)
-            )
+            ->when($user->isSuperAdmin() && $organizationIds->isNotEmpty(), fn ($query) => $query->whereIn('organization_id', $organizationIds))
             ->when(
                 ! $user->isSuperAdmin(),
                 fn ($query) => $query->where('organization_id', $user->organization_id)
@@ -91,17 +84,16 @@ class LearnerController extends Controller
     public function store(StoreLearnerRequest $request): RedirectResponse
     {
         $user = auth()->user();
+        $organizationId = $user->isSuperAdmin()
+            ? ($request->validated('organization_id') ?: null)
+            : $user->organization_id;
 
         $learner = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'organization_id' => $user->isSuperAdmin()
-                ? ($request->organization_id ?: null)
-                : $user->organization_id,
-            'user_type' => $request->organization_id
-                ? 'organization'
-                : 'independent',
+            'organization_id' => $organizationId,
+            'user_type' => $organizationId ? 'organization' : 'independent',
             'is_active' => true,
         ]);
 

@@ -21,11 +21,16 @@ class AssignmentController extends Controller
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['draft', 'published'])],
-            'topic_id' => ['nullable', 'integer'],
+            'topic_ids' => ['nullable', 'array'],
+            'topic_ids.*' => ['integer'],
         ]);
 
         $search = trim((string) $request->query('search', ''));
-        $topicId = $validated['topic_id'] ?? null;
+        $topicIds = collect($validated['topic_ids'] ?? [])
+            ->filter()
+            ->map(fn ($topicId) => (int) $topicId)
+            ->unique()
+            ->values();
 
         $assignments = Assignment::query()
             ->with(['topic', 'creator', 'groups'])
@@ -35,9 +40,13 @@ class AssignmentController extends Controller
                 fn ($query) => $query->where('organization_id', $user->organization_id)
             )
             ->when(
-                $user->isSuperAdmin() && $topicId,
-                fn ($query) => $query->where('topic_id', $topicId)
+                $user->isTrainer(),
+                fn ($query) => $query->where(function ($assignmentQuery) use ($user) {
+                    $assignmentQuery->where('created_by', $user->id)
+                        ->orWhereHas('groups.trainers', fn ($trainerQuery) => $trainerQuery->whereKey($user->id));
+                })
             )
+            ->when($topicIds->isNotEmpty(), fn ($query) => $query->whereIn('topic_id', $topicIds))
             ->when(
                 $search !== '',
                 function ($query) use ($search) {
@@ -115,18 +124,33 @@ class AssignmentController extends Controller
 
     public function show(Assignment $assignment): View
     {
-        $this->authorizeAssignment($assignment);
+        $this->authorizeAssignmentView($assignment);
 
-        $assignment->load(['organization', 'topic', 'creator', 'groups.learners']);
+        $assignment->load([
+            'organization:id,name',
+            'topic:id,title,organization_id',
+            'creator:id,name',
+            'groups' => fn ($query) => $query
+                ->select('groups.id', 'groups.name')
+                ->with(['learners:id,name']),
+        ]);
 
-        $submissions = AssignmentSubmission::with(['learner', 'reviewer', 'attachments'])
+        $submissions = AssignmentSubmission::query()
+            ->select('id', 'assignment_id', 'user_id', 'reviewed_by', 'status', 'score', 'submitted_at', 'reviewed_at', 'created_at')
+            ->with([
+                'learner:id,name',
+                'reviewer:id,name',
+                'attachments',
+            ])
             ->where('assignment_id', $assignment->id)
-            ->latest()
+            ->latest('id')
             ->paginate(12, ['*'], 'submissions')
             ->withQueryString();
 
-        $submissionSummary = AssignmentSubmission::where('assignment_id', $assignment->id)
-            ->get(['user_id', 'status', 'score']);
+        $submissionSummary = AssignmentSubmission::query()
+            ->select('user_id', 'status', 'score')
+            ->where('assignment_id', $assignment->id)
+            ->get();
 
         $groupCompletion = $assignment->groups->map(function ($group) use ($submissionSummary) {
             $learnerIds = $group->learners->pluck('id');
@@ -156,7 +180,7 @@ class AssignmentController extends Controller
 
     public function edit(Assignment $assignment): View
     {
-        $this->authorizeAssignment($assignment);
+        $this->authorizeAssignmentManage($assignment);
 
         $user = auth()->user();
         $assignment->load('groups');
@@ -171,7 +195,7 @@ class AssignmentController extends Controller
 
     public function update(Request $request, Assignment $assignment): RedirectResponse
     {
-        $this->authorizeAssignment($assignment);
+        $this->authorizeAssignmentManage($assignment);
 
         $user = auth()->user();
         $data = $request->validate([
@@ -209,7 +233,7 @@ class AssignmentController extends Controller
 
     public function destroy(Assignment $assignment): RedirectResponse
     {
-        $this->authorizeAssignment($assignment);
+        $this->authorizeAssignmentManage($assignment);
 
         if ($assignment->submissions()->exists()) {
             return back()->with('error', 'Assignments with submissions cannot be deleted.');
@@ -224,7 +248,7 @@ class AssignmentController extends Controller
 
     public function togglePublish(Assignment $assignment): RedirectResponse
     {
-        $this->authorizeAssignment($assignment);
+        $this->authorizeAssignmentManage($assignment);
 
         $assignment->update([
             'status' => $assignment->status === 'published' ? 'draft' : 'published',
@@ -236,14 +260,26 @@ class AssignmentController extends Controller
         );
     }
 
-    private function authorizeAssignment(Assignment $assignment): void
+    private function authorizeAssignmentView(Assignment $assignment): void
     {
         $user = auth()->user();
 
-        abort_unless(
-            $user->isSuperAdmin() || $assignment->organization_id === $user->organization_id,
-            403
-        );
+        abort_unless($user->isSuperAdmin() || $assignment->organization_id === $user->organization_id, 403);
+
+        if ($user->isTrainer()) {
+            abort_unless($this->trainerHasAssignmentAccess($user, $assignment), 403);
+        }
+    }
+
+    private function authorizeAssignmentManage(Assignment $assignment): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user->isSuperAdmin() || $assignment->organization_id === $user->organization_id, 403);
+
+        if ($user->isTrainer()) {
+            abort_unless($this->trainerHasAssignmentAccess($user, $assignment), 403);
+        }
     }
 
     private function availableTopics($user)
@@ -264,6 +300,10 @@ class AssignmentController extends Controller
             ->when(
                 ! $user->isSuperAdmin(),
                 fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->when(
+                $user->isTrainer(),
+                fn ($query) => $query->whereHas('trainers', fn ($trainerQuery) => $trainerQuery->whereKey($user->id))
             )
             ->latest()
             ->get();
@@ -288,6 +328,10 @@ class AssignmentController extends Controller
                 ! $user->isSuperAdmin(),
                 fn ($query) => $query->where('organization_id', $user->organization_id)
             )
+            ->when(
+                $user->isTrainer(),
+                fn ($query) => $query->whereHas('trainers', fn ($trainerQuery) => $trainerQuery->whereKey($user->id))
+            )
             ->get();
 
         if ($groupIds && $groups->count() !== count(array_unique($groupIds))) {
@@ -295,5 +339,11 @@ class AssignmentController extends Controller
         }
 
         return $groups;
+    }
+
+    private function trainerHasAssignmentAccess($user, Assignment $assignment): bool
+    {
+        return $assignment->created_by === $user->id
+            || $assignment->groups()->whereHas('trainers', fn ($query) => $query->whereKey($user->id))->exists();
     }
 }

@@ -22,16 +22,26 @@
 
         </div>
 
-        <div class="bg-white/10 backdrop-blur rounded-2xl px-6 py-5 min-w-[220px]">
+        <div class="flex flex-col gap-3">
+            <div class="bg-white/10 backdrop-blur rounded-2xl px-6 py-5 min-w-[220px]">
 
-            <div class="text-sm text-indigo-100">
-                Overall Progress
+                <div class="text-sm text-indigo-100">
+                    Overall Progress
+                </div>
+
+                <div class="text-4xl font-bold mt-2">
+                    {{ $progress }}%
+                </div>
+
             </div>
 
-            <div class="text-4xl font-bold mt-2">
-                {{ $progress }}%
-            </div>
+            <a
+                href="{{ route('study-ai.index', ['topic_id' => $topic->id]) }}"
+                class="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50">
 
+                Study with AI
+
+            </a>
         </div>
 
     </div>
@@ -245,7 +255,7 @@
 
     @endif
 
-    @if($progress == 100 && $topic->quizzes->count())
+    @if($progress == 100 && $topic->finalAssessmentQuiz)
 
     <div class="bg-gradient-to-r from-indigo-600 to-blue-600 rounded-3xl p-8 text-white">
 
@@ -264,7 +274,7 @@
             </div>
 
             <a
-                href="{{ route('quizzes.start', $topic->quizzes->first()) }}"
+                href="{{ route('quizzes.start', $topic->finalAssessmentQuiz) }}"
                 class="px-6 py-3 bg-white text-indigo-700 font-semibold rounded-xl">
 
                 Start Quiz

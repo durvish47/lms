@@ -22,28 +22,28 @@
                     <option value="draft" @selected(request('published') === 'draft')>Draft</option>
                 </select>
                 @if(auth()->user()->isSuperAdmin())
-                    <label for="quizzes-organization" class="sr-only">Organization</label>
-                    <select id="quizzes-organization" name="organization_id" class="rounded-xl border-slate-300">
-                        <option value="">All Organizations</option>
-                        @foreach($organizations as $organization)
-                            <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-searchable-multi-select
+                        name="organization_ids"
+                        label="Organizations"
+                        placeholder="Select organizations"
+                        :options="$organizations->map(fn ($organization) => ['value' => $organization->id, 'label' => $organization->name])"
+                        :selected="request()->collect('organization_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
                 @endif
-                <label for="quizzes-topic" class="sr-only">Topic</label>
-                <select id="quizzes-topic" name="topic_id" class="rounded-xl border-slate-300">
-                    <option value="">All Topics</option>
-                    @foreach($topics as $topic)
-                        <option value="{{ $topic->id }}" @selected((string) request('topic_id') === (string) $topic->id)>{{ $topic->title }}</option>
-                    @endforeach
-                </select>
-                <label for="quizzes-chapter" class="sr-only">Chapter</label>
-                <select id="quizzes-chapter" name="chapter_id" class="rounded-xl border-slate-300">
-                    <option value="">All Chapters</option>
-                    @foreach($chapters as $chapter)
-                        <option value="{{ $chapter->id }}" @selected((string) request('chapter_id') === (string) $chapter->id)>{{ $chapter->title }}</option>
-                    @endforeach
-                </select>
+                <x-searchable-multi-select
+                    name="topic_ids"
+                    label="Topics"
+                    placeholder="Select topics"
+                    :options="$topics->map(fn ($topic) => ['value' => $topic->id, 'label' => $topic->title])"
+                    :selected="request()->collect('topic_ids')->map(fn ($id) => (string) $id)->all()"
+                />
+                <x-searchable-multi-select
+                    name="chapter_ids"
+                    label="Chapters"
+                    placeholder="Select chapters"
+                    :options="$chapters->map(fn ($chapter) => ['value' => $chapter->id, 'label' => $chapter->title])"
+                    :selected="request()->collect('chapter_ids')->map(fn ($id) => (string) $id)->all()"
+                />
                 <div class="flex gap-2 md:col-span-5">
                     <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
                     <a href="{{ route('quizzes.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>

@@ -3,18 +3,18 @@
         <div class="rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 p-6 text-white shadow-lg sm:p-8">
             <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-2xl">
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Trainer</p>
+                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-200">Trainer</p>
                     <h2 class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Training Dashboard</h2>
-                    <p class="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Track content, learners, and assessment activity from one place.</p>
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-slate-100 sm:text-base">Track content, learners, and assessment activity from one place.</p>
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
-                        <div class="text-xs uppercase tracking-wide text-slate-400">Learners</div>
+                        <div class="text-xs uppercase tracking-wide text-slate-200">Learners</div>
                         <div class="mt-1 text-3xl font-semibold text-white">{{ $learners }}</div>
                     </div>
                     <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
-                        <div class="text-xs uppercase tracking-wide text-slate-400">Avg Score</div>
+                        <div class="text-xs uppercase tracking-wide text-slate-200">Avg Score</div>
                         <div class="mt-1 text-3xl font-semibold text-white">{{ $averageScore }}%</div>
                     </div>
                 </div>
@@ -91,6 +91,10 @@
                         <a href="{{ route('groups.index') }}" class="btn-secondary w-full">
                             <x-icon name="organization" class="h-4 w-4" />
                             Groups
+                        </a>
+                        <a href="{{ route('chats.index') }}" class="btn-secondary w-full">
+                            <x-icon name="users" class="h-4 w-4" />
+                            Group Chat
                         </a>
                         <a href="{{ route('assignments.index') }}" class="btn-secondary w-full">
                             <x-icon name="assignment" class="h-4 w-4" />

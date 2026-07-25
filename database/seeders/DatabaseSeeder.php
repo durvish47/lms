@@ -635,6 +635,8 @@ class DatabaseSeeder extends Seeder
                     ],
                 ]);
             }
+
+            $this->call(DemoContentSeeder::class);
         });
 
         app(PermissionRegistrar::class)

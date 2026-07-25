@@ -2,7 +2,9 @@
     <x-slot name="header">
         <div class="flex flex-col gap-2">
             <h2 class="page-title">Create Learner</h2>
-            <p class="page-subtitle">Add a learner account and assign it to an organization.</p>
+            <p class="page-subtitle">
+                Add a learner account and assign it to an organization, or create an independent learner if you are a super admin.
+            </p>
         </div>
     </x-slot>
 
@@ -31,11 +33,18 @@
 
                     <div class="space-y-2">
                         <label for="organization_id">Organization</label>
-                        <select id="organization_id" name="organization_id" required>
+                        <select id="organization_id" name="organization_id" {{ auth()->user()->isSuperAdmin() ? '' : 'required' }}>
+                            @if(auth()->user()->isSuperAdmin())
+                                <option value="">Independent learner</option>
+                            @endif
+
                             @foreach($organizations as $organization)
                                 <option value="{{ $organization->id }}" @selected(old('organization_id') == $organization->id)>{{ $organization->name }}</option>
                             @endforeach
                         </select>
+                        @if(auth()->user()->isSuperAdmin())
+                            <p class="text-sm text-slate-500">Leave this blank to create a learner without an organization.</p>
+                        @endif
                     </div>
                 </div>
 

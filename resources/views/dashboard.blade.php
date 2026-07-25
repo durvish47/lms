@@ -10,27 +10,31 @@
         <div class="rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 p-6 text-white shadow-lg sm:p-8">
             <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-2xl">
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Management</p>
-                    <h2 class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+                    <div class="inline-flex rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-100">
                         {{ $roleLabel }}
+                    </div>
+                    <h2 class="mt-4 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                        {{ $user->name }}
                     </h2>
-                    <p class="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-slate-100 sm:text-base">
                         Welcome back, {{ $user->name }}. Use the cards below to move quickly between the core management areas.
                     </p>
                 </div>
 
-                <div class="grid gap-3 sm:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-2 {{ $user->isSuperAdmin() ? 'lg:min-w-[22rem]' : 'sm:grid-cols-3' }}">
                     <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
-                        <div class="text-xs uppercase tracking-wide text-slate-400">Role</div>
+                        <div class="text-xs uppercase tracking-wide text-slate-200">Role</div>
                         <div class="mt-1 text-sm font-semibold text-white">{{ $user->getRoleNames()->first() ?? 'user' }}</div>
                     </div>
+                    @unless($user->isSuperAdmin())
+                        <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
+                            <div class="text-xs uppercase tracking-wide text-slate-200">Tenant</div>
+                            <div class="mt-1 truncate text-sm font-semibold text-white">{{ $user->organization?->name ?? 'Global' }}</div>
+                        </div>
+                    @endunless
                     <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
-                        <div class="text-xs uppercase tracking-wide text-slate-400">Tenant</div>
-                        <div class="mt-1 truncate text-sm font-semibold text-white">{{ $user->organization?->name ?? 'Global' }}</div>
-                    </div>
-                    <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
-                        <div class="text-xs uppercase tracking-wide text-slate-400">Status</div>
-                        <div class="mt-1 text-sm font-semibold text-emerald-300">Active</div>
+                        <div class="text-xs uppercase tracking-wide text-slate-200">Status</div>
+                        <div class="mt-1 text-sm font-semibold text-emerald-200">Active</div>
                     </div>
                 </div>
             </div>
@@ -96,6 +100,22 @@
                 </a>
 
                 @if($user->isSuperAdmin())
+                    <a href="{{ route('organization-approvals.index') }}" class="page-card group flex h-full flex-col justify-between">
+                        <div>
+                            <div class="inline-flex rounded-2xl bg-emerald-50 p-3 text-emerald-600">
+                                <x-icon name="check" class="h-7 w-7" />
+                            </div>
+                            <div class="mt-4 flex items-center gap-2">
+                                <h3 class="text-lg font-semibold text-slate-900">Approvals</h3>
+                                @if($pendingApprovalsCount > 0)
+                                    <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">{{ $pendingApprovalsCount }} pending</span>
+                                @endif
+                            </div>
+                            <p class="mt-2 text-sm leading-6 text-slate-500">Review new organization requests and move them into the active tenant list.</p>
+                        </div>
+                        <span class="mt-6 inline-flex text-sm font-semibold text-indigo-600 group-hover:text-indigo-500">Open approvals</span>
+                    </a>
+
                     <a href="{{ route('organizations.index') }}" class="page-card group flex h-full flex-col justify-between">
                         <div>
                             <div class="inline-flex rounded-2xl bg-slate-100 p-3 text-slate-700">
@@ -109,38 +129,65 @@
                 @endif
             </section>
 
-            <section class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)]">
+            <section>
                 <div class="page-card">
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
-                            <h3 class="text-xl font-semibold text-slate-900">Quick Actions</h3>
-                            <p class="mt-1 text-sm text-slate-500">Jump straight to the modules used most often.</p>
+                            <h3 class="text-xl font-semibold text-slate-900">Recent Activity</h3>
+                            <p class="mt-1 text-sm text-slate-500">Latest platform events from your organization or the full tenant network.</p>
                         </div>
+
+                        <a href="{{ route('activities.index') }}" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700">
+                            View full activity
+                        </a>
                     </div>
 
-                    <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        <a href="{{ route('topics.index') }}" class="btn-secondary justify-start"><x-icon name="topic" class="h-4 w-4" />Topics</a>
-                        <a href="{{ route('questions.index') }}" class="btn-secondary justify-start"><x-icon name="quiz" class="h-4 w-4" />Questions</a>
-                        <a href="{{ route('skills.index') }}" class="btn-secondary justify-start"><x-icon name="target" class="h-4 w-4" />Skills</a>
-                        <a href="{{ route('enrollments.index') }}" class="btn-secondary justify-start"><x-icon name="users" class="h-4 w-4" />Enrollments</a>
-                        <a href="{{ route('my-learning.index') }}" class="btn-secondary justify-start"><x-icon name="learning" class="h-4 w-4" />My Learning</a>
-                        <a href="{{ route('assignments.index') }}" class="btn-secondary justify-start"><x-icon name="assignment" class="h-4 w-4" />Assignments</a>
-                    </div>
-                </div>
-
-                <div class="page-card">
-                    <h3 class="text-xl font-semibold text-slate-900">Recent Activity</h3>
-                    <p class="mt-1 text-sm text-slate-500">There is no platform activity feed wired into this dashboard yet.</p>
-
-                    <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
-                        <div class="mx-auto inline-flex rounded-2xl bg-slate-200/70 p-3 text-slate-500">
-                            <x-icon name="clock" class="h-7 w-7" />
-                        </div>
-                        <p class="mt-3 text-sm font-medium text-slate-900">Nothing new to show</p>
-                        <p class="mt-1 text-sm text-slate-500">Use the quick actions to continue managing your tenant.</p>
-                        <div class="mt-6">
-                            <x-skeleton-list :rows="2" />
-                        </div>
+                    <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200">
+                        @if($recentActivities->isEmpty())
+                            <div class="bg-slate-50 p-6">
+                                <div class="flex items-start gap-4">
+                                    <div class="inline-flex rounded-2xl bg-slate-200/80 p-3 text-slate-500">
+                                        <x-icon name="clock" class="h-7 w-7" />
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-slate-900">Nothing new to show</p>
+                                        <p class="mt-1 text-sm text-slate-500">Use the cards above to continue managing your tenant.</p>
+                                    </div>
+                                </div>
+                                <div class="mt-6">
+                                    <x-skeleton-list :rows="2" />
+                                </div>
+                            </div>
+                        @else
+                            <ul class="divide-y divide-slate-200 bg-white">
+                                @foreach($recentActivities as $activity)
+                                    @php
+                                        $toneClasses = [
+                                            'emerald' => 'bg-emerald-50 text-emerald-600 border-emerald-100',
+                                            'cyan' => 'bg-cyan-50 text-cyan-600 border-cyan-100',
+                                            'violet' => 'bg-violet-50 text-violet-600 border-violet-100',
+                                            'amber' => 'bg-amber-50 text-amber-600 border-amber-100',
+                                            'slate' => 'bg-slate-100 text-slate-600 border-slate-200',
+                                        ];
+                                        $toneClass = $toneClasses[$activity['tone']] ?? $toneClasses['slate'];
+                                    @endphp
+                                    <li>
+                                        <a href="{{ $activity['href'] }}" class="flex items-start gap-4 px-5 py-4 transition hover:bg-slate-50">
+                                            <div class="inline-flex rounded-2xl border p-3 {{ $toneClass }}">
+                                                <x-icon :name="$activity['icon']" class="h-6 w-6" />
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                                                    <p class="font-medium text-slate-900">{{ $activity['title'] }}</p>
+                                                    <span class="text-xs font-medium uppercase tracking-wide text-slate-400">{{ optional($activity['occurred_at'])->diffForHumans() }}</span>
+                                                </div>
+                                                <p class="mt-1 text-sm leading-6 text-slate-500">{{ $activity['description'] }}</p>
+                                            </div>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
                     </div>
                 </div>
             </section>

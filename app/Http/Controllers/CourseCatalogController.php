@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Enrollment;
+use App\Models\Module;
 use App\Models\Topic;
 
 class CourseCatalogController extends Controller
@@ -12,15 +13,22 @@ class CourseCatalogController extends Controller
         $user = auth()->user();
 
         $topics = Topic::query()
+            ->select('topics.*')
+            ->addSelect([
+                'modules_count' => Module::query()
+                    ->selectRaw('count(*)')
+                    ->join('chapters', 'chapters.id', '=', 'modules.chapter_id')
+                    ->whereColumn('chapters.topic_id', 'topics.id'),
+            ])
             ->where('is_published', true)
-            ->where('organization_id', $user->organization_id)
-
+            ->where(function ($query) use ($user) {
+                $query->whereNull('organization_id')
+                    ->orWhere('organization_id', $user->organization_id);
+            })
             ->with([
-                'chapters.modules',
-                'organization',
+                'organization:id,name',
                 'enrollments' => fn ($query) => $query->where('user_id', $user->id),
             ])
-
             ->latest()
             ->paginate(12)
             ->withQueryString();
@@ -37,7 +45,10 @@ class CourseCatalogController extends Controller
 
         abort_unless(
             $topic->is_published &&
-            $topic->organization_id === $user->organization_id,
+            (
+                $topic->organization_id === null
+                || $topic->organization_id === $user->organization_id
+            ),
             403
         );
 

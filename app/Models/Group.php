@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Group extends Model
 {
@@ -47,5 +48,15 @@ class Group extends Model
             'group_id',
             'learner_id'
         );
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(GroupMessage::class);
+    }
+
+    public function latestMessage()
+    {
+        return $this->hasOne(GroupMessage::class)->latestOfMany();
     }
 }

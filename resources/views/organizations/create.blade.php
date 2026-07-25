@@ -11,16 +11,10 @@
             <form method="POST" action="{{ route('organizations.store') }}" class="page-card space-y-5">
                 @csrf
 
-                <div class="grid gap-5 md:grid-cols-2">
-                    <div class="space-y-2">
-                        <label for="name">Name</label>
-                        <input id="name" type="text" name="name" value="{{ old('name') }}" required>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label for="slug">Slug</label>
-                        <input id="slug" type="text" name="slug" value="{{ old('slug') }}" required>
-                    </div>
+                <div class="space-y-2">
+                    <label for="name">Name</label>
+                    <input id="name" type="text" name="name" value="{{ old('name') }}" required>
+                    <p class="text-sm text-slate-500">The organization slug will be generated automatically from the name.</p>
                 </div>
 
                 <div class="grid gap-5 md:grid-cols-2">

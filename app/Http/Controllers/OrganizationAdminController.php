@@ -19,25 +19,21 @@ class OrganizationAdminController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'organization_id' => ['nullable', 'integer'],
+            'organization_ids' => ['nullable', 'array'],
+            'organization_ids.*' => ['integer'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ]);
 
-        $organizationId = $user->isSuperAdmin()
-            ? ($validated['organization_id'] ?? null)
-            : $user->organization_id;
-
-        if ($user->isSuperAdmin() && $organizationId) {
-            abort_unless(
-                Organization::whereKey($organizationId)->exists(),
-                403
-            );
-        }
+        $organizationIds = collect($validated['organization_ids'] ?? [])
+            ->filter()
+            ->map(fn ($organizationId) => (int) $organizationId)
+            ->unique()
+            ->values();
 
         $search = trim((string) $request->query('search', ''));
 
         $admins = User::role('admin')
-            ->when($user->isSuperAdmin() && $organizationId, fn ($query) => $query->where('organization_id', $organizationId))
+            ->when($user->isSuperAdmin() && $organizationIds->isNotEmpty(), fn ($query) => $query->whereIn('organization_id', $organizationIds))
             ->when(! $user->isSuperAdmin(), fn ($query) => $query->where('organization_id', $user->organization_id))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($nested) use ($search) {

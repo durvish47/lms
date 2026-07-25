@@ -17,27 +17,40 @@ class ModuleProgressController extends Controller
 
         $userId = auth()->id();
 
-        $topics = Topic::with(['chapters.modules'])
+        $topics = Topic::query()
+            ->select('topics.id', 'topics.title', 'topics.description', 'topics.organization_id')
+            ->with([
+                'chapters' => fn ($query) => $query
+                    ->select('chapters.id', 'chapters.topic_id', 'chapters.title', 'chapters.sort_order')
+                    ->orderBy('sort_order')
+                    ->orderBy('id'),
+                'chapters.modules' => fn ($query) => $query
+                    ->select('modules.id', 'modules.chapter_id', 'modules.title', 'modules.sort_order')
+                    ->orderBy('sort_order')
+                    ->orderBy('id'),
+            ])
             ->whereHas('enrollments', fn ($query) => $query->where('user_id', $userId))
             ->get();
 
-        $completedIds = ModuleProgress::where('user_id', $userId)->pluck('module_id')->all();
+        $completedLookup = array_flip(
+            ModuleProgress::where('user_id', $userId)
+                ->where('progress_percent', 100)
+                ->pluck('module_id')
+                ->all()
+        );
         $certificates = Certificate::where('user_id', $userId)->get()->keyBy('topic_id');
 
-        $learningData = $topics->map(function ($topic) use ($completedIds, $certificates) {
+        $learningData = $topics->map(function ($topic) use ($completedLookup, $certificates) {
             $modules = $topic->chapters->flatMap(fn ($chapter) => $chapter->modules);
 
             $totalModules = $modules->count();
-            $completedModules = $modules->whereIn('id', $completedIds)->count();
+            $completedModules = $modules->filter(fn ($module) => isset($completedLookup[$module->id]))->count();
 
             $progress = $totalModules > 0
                 ? round(($completedModules / $totalModules) * 100)
                 : 0;
 
-            $nextModule = $modules
-                ->whereNotIn('id', $completedIds)
-                ->sortBy('sort_order')
-                ->first();
+            $nextModule = $modules->first(fn ($module) => ! isset($completedLookup[$module->id]));
 
             $certificate = $certificates->get($topic->id);
 
@@ -81,10 +94,13 @@ class ModuleProgressController extends Controller
             ]
         );
 
-        $completedModuleIds = ModuleProgress::where('user_id', auth()->id())
+        $completedLookup = array_flip(
+            ModuleProgress::where('user_id', auth()->id())
             ->where('progress_percent', 100)
             ->pluck('module_id')
-            ->all();
+            ->all()
+        );
+        $completedModuleIds = array_keys($completedLookup);
 
         if (count($completedModuleIds) === 1) {
             $badge = Badge::where('title', 'First Lesson')->first();
@@ -96,17 +112,25 @@ class ModuleProgressController extends Controller
             ]);
         }
 
-        $topic->load(['chapters.modules', 'quizzes']);
+        $topic->load([
+            'chapters' => fn ($query) => $query
+                ->select('chapters.id', 'chapters.topic_id', 'chapters.title', 'chapters.sort_order')
+                ->orderBy('sort_order')
+                ->orderBy('id'),
+            'chapters.modules' => fn ($query) => $query
+                ->select('modules.id', 'modules.chapter_id', 'modules.title', 'modules.sort_order')
+                ->orderBy('sort_order')
+                ->orderBy('id'),
+            'quizzes' => fn ($query) => $query
+                ->select('quizzes.id', 'quizzes.topic_id', 'quizzes.chapter_id', 'quizzes.title')
+                ->orderBy('title'),
+            'finalAssessmentQuiz:id,topic_id,chapter_id,title,max_attempts',
+        ]);
 
-        $totalModules = 0;
-        $completedModules = 0;
+        $allModules = $topic->chapters->flatMap(fn ($chapter) => $chapter->modules);
 
-        foreach ($topic->chapters as $chapter) {
-            $chapterModuleIds = $chapter->modules->pluck('id')->all();
-
-            $totalModules += count($chapterModuleIds);
-            $completedModules += count(array_intersect($chapterModuleIds, $completedModuleIds));
-        }
+        $totalModules = $allModules->count();
+        $completedModules = $allModules->filter(fn ($chapterModule) => isset($completedLookup[$chapterModule->id]))->count();
 
         $progressPercent = $totalModules > 0
             ? round(($completedModules / $totalModules) * 100)
@@ -117,14 +141,6 @@ class ModuleProgressController extends Controller
             ->update([
                 'progress_percent' => $progressPercent,
             ]);
-
-        $allModules = collect();
-
-        foreach ($topic->chapters->sortBy('sort_order') as $chapter) {
-            foreach ($chapter->modules->sortBy('sort_order') as $chapterModule) {
-                $allModules->push($chapterModule);
-            }
-        }
 
         $currentIndex = $allModules->search(fn ($m) => $m->id === $module->id);
         $nextModule = null;
@@ -171,28 +187,34 @@ class ModuleProgressController extends Controller
             403
         );
 
-        $topic->load(['chapters.modules', 'quizzes']);
+        $topic->load([
+            'chapters' => fn ($query) => $query
+                ->select('chapters.id', 'chapters.topic_id', 'chapters.title', 'chapters.sort_order')
+                ->orderBy('sort_order')
+                ->orderBy('id'),
+            'chapters.modules' => fn ($query) => $query
+                ->select('modules.id', 'modules.chapter_id', 'modules.title', 'modules.sort_order')
+                ->orderBy('sort_order')
+                ->orderBy('id'),
+        ]);
 
-        $completedModuleIds = ModuleProgress::where('user_id', auth()->id())
+        $completedLookup = array_flip(
+            ModuleProgress::where('user_id', auth()->id())
             ->where('progress_percent', 100)
             ->pluck('module_id')
-            ->toArray();
+            ->all()
+        );
+        $completedModuleIds = array_keys($completedLookup);
 
-        $totalModules = 0;
-        $completedModules = 0;
+        $allModules = $topic->chapters->flatMap(fn ($chapter) => $chapter->modules);
+        $totalModules = $allModules->count();
+        $completedModules = $allModules->filter(fn ($module) => isset($completedLookup[$module->id]))->count();
         $nextModuleId = null;
 
-        foreach ($topic->chapters as $chapter) {
-            $totalModules += $chapter->modules->count();
-
-            foreach ($chapter->modules as $module) {
-                if (in_array($module->id, $completedModuleIds)) {
-                    $completedModules++;
-                }
-
-                if (! $nextModuleId && ! in_array($module->id, $completedModuleIds)) {
-                    $nextModuleId = $module->id;
-                }
+        foreach ($allModules as $moduleItem) {
+            if (! isset($completedLookup[$moduleItem->id])) {
+                $nextModuleId = $moduleItem->id;
+                break;
             }
         }
 
@@ -224,7 +246,8 @@ class ModuleProgressController extends Controller
             403
         );
 
-        $quiz = $topic->quizzes()->first();
+        $topic->loadMissing('finalAssessmentQuiz:id,topic_id,chapter_id,title,max_attempts');
+        $quiz = $topic->finalAssessmentQuiz;
 
         $certificate = Certificate::where('user_id', auth()->id())
             ->where('topic_id', $topic->id)

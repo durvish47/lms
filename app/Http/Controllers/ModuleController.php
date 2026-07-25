@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class ModuleController extends Controller
 {
@@ -19,52 +20,37 @@ class ModuleController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'topic_id' => ['nullable', 'integer'],
-            'chapter_id' => ['nullable', 'integer'],
+            'topic_ids' => ['nullable', 'array'],
+            'topic_ids.*' => ['integer'],
+            'chapter_ids' => ['nullable', 'array'],
+            'chapter_ids.*' => ['integer'],
             'content_type' => ['nullable', Rule::in(['text', 'video', 'pdf', 'audio', 'link'])],
             'published' => ['nullable', Rule::in(['published', 'draft'])],
         ]);
 
         $search = trim((string) $request->query('search', ''));
-        $topicId = $validated['topic_id'] ?? null;
-        $chapterId = $validated['chapter_id'] ?? null;
-
-        if ($topicId) {
-            $topicQuery = \App\Models\Topic::query();
-
-            if (! $user->isSuperAdmin()) {
-                $topicQuery->where('organization_id', $user->organization_id);
-            }
-
-            abort_unless($topicQuery->whereKey($topicId)->exists(), 403);
-        }
-
-        if ($chapterId) {
-            $chapterQuery = Chapter::query()->whereHas('topic', function ($topicQuery) use ($user, $topicId) {
-                if (! $user->isSuperAdmin()) {
-                    $topicQuery->where('organization_id', $user->organization_id);
-                }
-
-                if ($topicId) {
-                    $topicQuery->whereKey($topicId);
-                }
-            });
-
-            abort_unless($chapterQuery->whereKey($chapterId)->exists(), 403);
-        }
+        $topicIds = collect($validated['topic_ids'] ?? [])
+            ->filter()
+            ->map(fn ($topicId) => (int) $topicId)
+            ->unique()
+            ->values();
+        $chapterIds = collect($validated['chapter_ids'] ?? [])
+            ->filter()
+            ->map(fn ($chapterId) => (int) $chapterId)
+            ->unique()
+            ->values();
 
         $modules = Module::with('chapter.topic')
-            ->whereHas('chapter.topic', function ($topicQuery) use ($user, $topicId, $chapterId) {
+            ->whereHas('chapter.topic', function ($topicQuery) use ($user, $topicIds, $chapterIds) {
                 if (! $user->isSuperAdmin()) {
-                    $topicQuery->where('organization_id', $user->organization_id);
+                    $topicQuery->where(function ($query) use ($user) {
+                        $query->whereNull('organization_id')
+                            ->orWhere('organization_id', $user->organization_id);
+                    });
                 }
 
-                if ($topicId) {
-                    $topicQuery->whereKey($topicId);
-                }
-
-                if ($chapterId) {
-                    $topicQuery->whereHas('chapters', fn ($chapterQuery) => $chapterQuery->whereKey($chapterId));
+                if ($topicIds->isNotEmpty()) {
+                    $topicQuery->whereIn('topics.id', $topicIds);
                 }
             })
             ->when($search !== '', function ($query) use ($search) {
@@ -74,8 +60,8 @@ class ModuleController extends Controller
                 });
             })
             ->when(
-                ! empty($validated['chapter_id'] ?? null),
-                fn ($query) => $query->where('chapter_id', $validated['chapter_id'])
+                $chapterIds->isNotEmpty(),
+                fn ($query) => $query->whereIn('chapter_id', $chapterIds)
             )
             ->when(
                 ! empty($validated['content_type'] ?? null),
@@ -92,7 +78,10 @@ class ModuleController extends Controller
         $topics = \App\Models\Topic::query()
             ->when(
                 ! $user->isSuperAdmin(),
-                fn ($query) => $query->where('organization_id', $user->organization_id)
+                fn ($query) => $query->where(function ($topicQuery) use ($user) {
+                    $topicQuery->whereNull('organization_id')
+                        ->orWhere('organization_id', $user->organization_id);
+                })
             )
             ->orderBy('title')
             ->get();
@@ -100,7 +89,10 @@ class ModuleController extends Controller
         $chapters = Chapter::query()
             ->whereHas('topic', function ($topicQuery) use ($user) {
                 if (! $user->isSuperAdmin()) {
-                    $topicQuery->where('organization_id', $user->organization_id);
+                    $topicQuery->where(function ($query) use ($user) {
+                        $query->whereNull('organization_id')
+                            ->orWhere('organization_id', $user->organization_id);
+                    });
                 }
             })
             ->orderBy('title')
@@ -113,20 +105,15 @@ class ModuleController extends Controller
     {
         $user = auth()->user();
 
-        $chapters = Chapter::whereHas(
-            'topic',
-            function ($query) use ($user) {
+        $chapters = $this->availableChapters();
+        $selectedChapterId = old('chapter_id', $chapters->first()?->id);
+        $chapterModules = $selectedChapterId
+            ? $this->orderedModulesForChapter((int) $selectedChapterId)
+            : collect();
+        $positionOptions = range(1, max(1, $chapterModules->count() + 1));
+        $chapterModuleMap = $this->chapterModuleMap($chapters);
 
-                if (!$user->isSuperAdmin()) {
-
-                    $query->where(
-                        'organization_id',
-                        $user->organization_id
-                    );
-                }
-            }
-        )->get();
-        return view('modules.create', compact('chapters'));
+        return view('modules.create', compact('chapters', 'selectedChapterId', 'chapterModules', 'positionOptions', 'chapterModuleMap'));
     }
 
     public function store(StoreModuleRequest $request): RedirectResponse
@@ -142,15 +129,23 @@ class ModuleController extends Controller
             403
         );
 
-        Module::create([
-            'chapter_id' => $chapter->id,
-            'title' => $request->title,
-            'content' => $request->content,
-            'content_url' => $request->content_url,
-            'content_type' => $request->content_type,
-            'sort_order' => $request->sort_order ?? 1,
-            'is_published' => false,
-        ]);
+        DB::transaction(function () use ($request, $chapter) {
+            $module = Module::create([
+                'chapter_id' => $chapter->id,
+                'title' => $request->title,
+                'content' => $request->content,
+                'content_url' => $request->content_url,
+                'content_type' => $request->content_type,
+                'sort_order' => $request->sort_order ?? 1,
+                'is_published' => false,
+            ]);
+
+            $this->resequenceChapterModules(
+                $chapter->id,
+                $module,
+                (int) $request->input('sort_order', 1)
+            );
+        });
 
         return redirect()
             ->route('modules.index')
@@ -162,8 +157,9 @@ class ModuleController extends Controller
         $this->authorizeModule($module);
 
         $module->load('chapter.topic');
+        $chapterModules = $this->orderedModulesForChapter($module->chapter_id);
 
-        return view('modules.show', compact('module'));
+        return view('modules.show', compact('module', 'chapterModules'));
     }
 
     public function edit(Module $module): View
@@ -171,25 +167,41 @@ class ModuleController extends Controller
         $this->authorizeModule($module);
 
         $chapters = $this->availableChapters();
+        $chapterModules = $this->orderedModulesForChapter($module->chapter_id);
+        $positionOptions = range(1, max(1, $chapterModules->count()));
+        $chapterModuleMap = $this->chapterModuleMap($chapters);
 
-        return view('modules.edit', compact('module', 'chapters'));
+        return view('modules.edit', compact('module', 'chapters', 'chapterModules', 'positionOptions', 'chapterModuleMap'));
     }
 
     public function update(StoreModuleRequest $request, Module $module): RedirectResponse
     {
         $this->authorizeModule($module);
 
+        $originalChapterId = $module->chapter_id;
         $chapter = Chapter::with('topic')->findOrFail($request->chapter_id);
         $this->authorizeChapter($chapter);
 
-        $module->update([
-            'chapter_id' => $chapter->id,
-            'title' => $request->title,
-            'content' => $request->content,
-            'content_url' => $request->content_url,
-            'content_type' => $request->content_type,
-            'sort_order' => $request->sort_order ?? 1,
-        ]);
+        DB::transaction(function () use ($request, $module, $chapter, $originalChapterId) {
+            $module->update([
+                'chapter_id' => $chapter->id,
+                'title' => $request->title,
+                'content' => $request->content,
+                'content_url' => $request->content_url,
+                'content_type' => $request->content_type,
+                'sort_order' => $request->sort_order ?? 1,
+            ]);
+
+            if ($originalChapterId !== $chapter->id) {
+                $this->resequenceChapterModules($originalChapterId);
+            }
+
+            $this->resequenceChapterModules(
+                $chapter->id,
+                $module,
+                (int) $request->input('sort_order', 1)
+            );
+        });
 
         return redirect()
             ->route('modules.show', $module)
@@ -223,6 +235,7 @@ class ModuleController extends Controller
 
         abort_unless(
             $user->isSuperAdmin()
+                || $topic->organization_id === null
                 || $topic->organization_id === $user->organization_id,
             403
         );
@@ -280,6 +293,10 @@ class ModuleController extends Controller
                 ? $allModules[$currentIndex + 1]
                 : null;
 
+        $videoEmbedUrl = $module->content_type === 'video'
+            ? $this->resolveVideoEmbedUrl($module->content_url)
+            : null;
+
         $completedModules =
             \App\Models\ModuleProgress::where(
                 'user_id',
@@ -322,6 +339,7 @@ class ModuleController extends Controller
                 'topic',
                 'previousModule',
                 'nextModule',
+                'videoEmbedUrl',
                 'completedModules',
                 'accessibleModules'
             )
@@ -332,13 +350,74 @@ class ModuleController extends Controller
     {
         $user = auth()->user();
 
-        return Chapter::with('topic')
+        return Chapter::with(['topic.creator', 'topic.organization', 'modules' => function ($query) {
+                $query->orderBy('sort_order')->orderBy('id');
+            }])
             ->whereHas('topic', function ($query) use ($user) {
                 if (!$user->isSuperAdmin()) {
                     $query->where('organization_id', $user->organization_id);
                 }
             })
+            ->orderBy('sort_order')
             ->get();
+    }
+
+    private function chapterModuleMap($chapters): array
+    {
+        return $chapters->mapWithKeys(function (Chapter $chapter) {
+            return [
+                (string) $chapter->id => $chapter->modules
+                    ->map(function (Module $module) use ($chapter) {
+                        return [
+                            'id' => $module->id,
+                            'title' => $module->title,
+                            'sort_order' => $module->sort_order,
+                            'excerpt' => \Illuminate\Support\Str::limit(strip_tags((string) $module->content), 80) ?: 'No content provided.',
+                            'is_current' => false,
+                            'chapter_title' => $chapter->title,
+                        ];
+                    })
+                    ->values()
+                    ->all(),
+            ];
+        })->all();
+    }
+
+    private function orderedModulesForChapter(int $chapterId)
+    {
+        return Module::query()
+            ->where('chapter_id', $chapterId)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function resequenceChapterModules(int $chapterId, ?Module $module = null, ?int $desiredOrder = null): void
+    {
+        $modules = Module::query()
+            ->where('chapter_id', $chapterId)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->values();
+
+        if ($module && $module->chapter_id === $chapterId) {
+            $modules = $modules
+                ->reject(fn ($item) => $item->id === $module->id)
+                ->values();
+
+            $position = max(1, min($desiredOrder ?? $module->sort_order, $modules->count() + 1));
+
+            $modules->splice($position - 1, 0, [$module]);
+        }
+
+        foreach ($modules as $index => $item) {
+            if ((int) $item->sort_order !== $index + 1) {
+                $item->updateQuietly([
+                    'sort_order' => $index + 1,
+                ]);
+            }
+        }
     }
 
     private function authorizeModule(Module $module): void
@@ -357,5 +436,56 @@ class ModuleController extends Controller
                 || $chapter->topic->organization_id === $user->organization_id,
             403
         );
+    }
+
+    private function resolveVideoEmbedUrl(?string $url): ?string
+    {
+        $url = trim((string) $url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        $parts = parse_url($url);
+
+        if ($parts === false || empty($parts['host'])) {
+            if (preg_match('/^(?:https?:\/\/)?(?:www\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)\//i', $url)) {
+                $parts = parse_url('https://' . ltrim($url, '/'));
+            } else {
+                return $url;
+            }
+        }
+
+        $host = strtolower($parts['host']);
+        $path = trim($parts['path'] ?? '', '/');
+
+        $isYouTubeHost = str_contains($host, 'youtube.com')
+            || str_contains($host, 'youtube-nocookie.com')
+            || str_contains($host, 'youtu.be');
+
+        if (! $isYouTubeHost) {
+            return $url;
+        }
+
+        if (str_starts_with($path, 'embed/')) {
+            return $url;
+        }
+
+        $videoId = null;
+
+        if (str_contains($host, 'youtu.be')) {
+            $videoId = $path !== '' ? explode('/', $path)[0] : null;
+        } elseif (str_starts_with($path, 'shorts/')) {
+            $videoId = explode('/', $path)[1] ?? null;
+        } elseif (! empty($parts['query'])) {
+            parse_str($parts['query'], $query);
+            $videoId = $query['v'] ?? null;
+        }
+
+        if (! $videoId) {
+            return $url;
+        }
+
+        return 'https://www.youtube.com/embed/' . $videoId;
     }
 }

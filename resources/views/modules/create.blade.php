@@ -2,28 +2,62 @@
     <x-slot name="header">
         <div class="flex flex-col gap-2">
             <h2 class="page-title">Create Learning Module</h2>
-            <p class="page-subtitle">Add lesson content, media links, and sort order.</p>
+            <p class="page-subtitle">Add lesson content, media links, and module order.</p>
         </div>
     </x-slot>
 
     <div class="py-6">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <form method="POST" action="{{ route('modules.store') }}" class="page-card space-y-6">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <form
+                method="POST"
+                action="{{ route('modules.store') }}"
+                class="page-card space-y-6"
+                x-data="moduleFormState(
+                    @js($selectedChapterId),
+                    @js($chapterModules->map(fn ($item) => [
+                        'id' => $item->id,
+                        'title' => $item->title,
+                        'excerpt' => \Illuminate\Support\Str::limit(strip_tags((string) $item->content), 80) ?: 'No content provided.',
+                        'sort_order' => $item->sort_order,
+                        'is_current' => false,
+                    ])->values()->all()),
+                    @js($chapterModuleMap),
+                    @js($positionOptions),
+                    @js(old('sort_order', $positionOptions[0] ?? 1))
+                )"
+                x-init="init()"
+            >
                 @csrf
 
                 <div class="grid gap-5 md:grid-cols-2">
-                    <div class="space-y-2">
-                        <label for="chapter_id">Chapter</label>
-                        <select id="chapter_id" name="chapter_id" required>
-                            @foreach($chapters as $chapter)
-                                <option value="{{ $chapter->id }}" @selected(old('chapter_id') == $chapter->id)>{{ $chapter->topic->title }} -> {{ $chapter->title }}</option>
-                            @endforeach
-                        </select>
+                    <div class="space-y-2 md:col-span-2">
+                        <x-searchable-single-select
+                            name="chapter_id"
+                            label="Chapter"
+                            placeholder="Search and select a chapter"
+                            change-event="module-chapter-changed"
+                            :selected="old('chapter_id', $selectedChapterId)"
+                            :options="$chapters->map(fn ($chapter) => [
+                                'value' => $chapter->id,
+                                'label' => $chapter->title,
+                                'meta' => array_filter([
+                                    'Topic: ' . ($chapter->topic?->title ?? 'Unknown'),
+                                    'Created by: ' . ($chapter->topic?->creator?->name ?? 'System'),
+                                    'Scope: ' . ($chapter->topic?->organization_id ? 'Tenant' : 'Global'),
+                                    $chapter->topic?->organization?->name ? 'Tenant: ' . $chapter->topic->organization->name : null,
+                                ]),
+                            ])"
+                        />
+                        <p class="text-xs text-slate-500">Tip: search by chapter title, topic, creator, or tenant name.</p>
                     </div>
 
                     <div class="space-y-2">
-                        <label for="sort_order">Sort Order</label>
-                        <input id="sort_order" type="number" name="sort_order" value="{{ old('sort_order', 1) }}" min="1">
+                        <label for="sort_order">Module Order</label>
+                        <select id="sort_order" name="sort_order" x-model="selectedSortOrder">
+                            <template x-for="position in positionOptions" :key="position">
+                                <option :value="position" x-text="`Position ${position}`"></option>
+                            </template>
+                        </select>
                     </div>
                 </div>
 
@@ -50,9 +84,30 @@
                     </div>
                 </div>
 
-                <div class="space-y-2">
-                    <label for="content">Content</label>
-                    <textarea id="content" name="content" rows="14" placeholder="Write the lesson content here...">{{ old('content') }}</textarea>
+                <x-rich-text-editor name="content" label="Content" :value="old('content')" placeholder="Write the lesson content here..." />
+
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="text-lg font-semibold text-slate-900">Current Chapter Modules</h3>
+                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500" x-text="`${chapterModules.length} existing`"></span>
+                    </div>
+
+                    <div class="mt-4 space-y-3">
+                        <template x-if="chapterModules.length">
+                            <div class="space-y-3">
+                                <template x-for="item in chapterModules" :key="item.id">
+                                    <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3" :class="currentModuleId === item.id ? 'ring-2 ring-indigo-200' : ''">
+                                        <div>
+                                            <p class="text-sm font-semibold text-slate-900" x-text="item.title"></p>
+                                            <p class="mt-1 text-xs text-slate-500" x-text="item.excerpt"></p>
+                                        </div>
+                                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700" x-text="`#${item.sort_order}`"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <p x-cloak x-show="chapterModules.length === 0" class="text-sm text-slate-500">This chapter does not have modules yet.</p>
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap gap-3">

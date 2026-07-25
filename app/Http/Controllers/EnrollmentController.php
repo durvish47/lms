@@ -17,34 +17,72 @@ class EnrollmentController extends Controller
     {
         $user = auth()->user();
 
+        $validated = request()->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'topic_ids' => ['nullable', 'array'],
+            'topic_ids.*' => ['integer'],
+            'status' => ['nullable', Rule::in(['active', 'completed', 'dropped', 'expired'])],
+        ]);
+
+        $search = trim((string) request()->query('search', ''));
+        $topicIds = collect($validated['topic_ids'] ?? [])
+            ->filter()
+            ->map(fn ($topicId) => (int) $topicId)
+            ->unique()
+            ->values();
+
         $enrollments = Enrollment::with([
             'user',
             'topic',
             'enrolledBy'
         ])
-        ->when(
-            !$user->isSuperAdmin(),
-            fn ($query) => $query->whereHas(
-                'topic',
-                fn ($topicQuery) => $topicQuery->where(
-                    'organization_id',
-                    $user->organization_id
-                )
-            )->whereHas(
-                'user',
-                fn ($userQuery) => $userQuery->where(
-                    'organization_id',
-                    $user->organization_id
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->whereHas(
+                    'topic',
+                    fn ($topicQuery) => $topicQuery->where(function ($topicQuery) use ($user) {
+                        $topicQuery->whereNull('organization_id')
+                            ->orWhere('organization_id', $user->organization_id);
+                    })
+                )->whereHas(
+                    'user',
+                    fn ($userQuery) => $userQuery->where(
+                        'organization_id',
+                        $user->organization_id
+                    )
                 )
             )
-        )
-        ->latest()
-        ->paginate(12)
-        ->withQueryString();
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('topic', fn ($topicQuery) => $topicQuery->where('title', 'like', "%{$search}%"))
+                        ->orWhere('enrollment_type', 'like', "%{$search}%")
+                        ->orWhere('status', 'like', "%{$search}%");
+                });
+            })
+            ->when($topicIds->isNotEmpty(), fn ($query) => $query->whereIn('topic_id', $topicIds))
+            ->when(
+                ! empty($validated['status'] ?? null),
+                fn ($query) => $query->where('status', $validated['status'])
+            )
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        $topics = Topic::query()
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where(function ($topicQuery) use ($user) {
+                    $topicQuery->whereNull('organization_id')
+                        ->orWhere('organization_id', $user->organization_id);
+                })
+            )
+            ->orderBy('title')
+            ->get();
 
         return view(
             'enrollments.index',
-            compact('enrollments')
+            compact('enrollments', 'topics')
         );
     }
 
@@ -64,10 +102,10 @@ class EnrollmentController extends Controller
                 ->where('organization_id', $user->organization_id)
                 ->get();
 
-            $topics = Topic::where(
-                'organization_id',
-                $user->organization_id
-            )->get();
+            $topics = Topic::where(function ($query) use ($user) {
+                $query->whereNull('organization_id')
+                    ->orWhere('organization_id', $user->organization_id);
+            })->get();
         }
 
         return view(
@@ -88,14 +126,21 @@ class EnrollmentController extends Controller
             $currentUser->isSuperAdmin()
                 || (
                     $learner->organization_id === $currentUser->organization_id
-                    && $topic->organization_id === $currentUser->organization_id
+                    && (
+                        $topic->organization_id === null
+                        || $topic->organization_id === $currentUser->organization_id
+                    )
                 ),
             403
         );
 
         abort_unless(
             $currentUser->isSuperAdmin()
-                || $learner->organization_id === $topic->organization_id,
+                || $learner->organization_id === $currentUser->organization_id
+                    && (
+                        $topic->organization_id === null
+                        || $topic->organization_id === $currentUser->organization_id
+                    ),
             403
         );
 
@@ -163,7 +208,10 @@ class EnrollmentController extends Controller
             $user->isSuperAdmin()
                 || (
                     $enrollment->user?->organization_id === $user->organization_id
-                    && $enrollment->topic?->organization_id === $user->organization_id
+                    && (
+                        $enrollment->topic?->organization_id === null
+                        || $enrollment->topic?->organization_id === $user->organization_id
+                    )
                 ),
             403
         );

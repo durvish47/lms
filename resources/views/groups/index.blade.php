@@ -3,10 +3,14 @@
         <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
                 <h2 class="text-2xl font-semibold text-slate-900">Groups</h2>
-                <p class="mt-1 text-sm text-slate-500">Manage training groups and their membership.</p>
+                <p class="mt-1 text-sm text-slate-500">
+                    {{ auth()->user()->isTrainer() ? 'Review your assigned groups and their learning activity.' : 'Manage training groups and their membership.' }}
+                </p>
             </div>
 
-            <a href="{{ route('groups.create') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create Group</a>
+            @if(auth()->user()->hasAnyRole(['superadmin', 'admin']))
+                <a href="{{ route('groups.create') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create Group</a>
+            @endif
         </div>
     </x-slot>
 
@@ -21,23 +25,25 @@
                     <option value="active" @selected(request('status') === 'active')>Active</option>
                     <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
                 </select>
-                <label for="groups-trainer" class="sr-only">Trainer</label>
-                <select id="groups-trainer" name="trainer_id" class="rounded-xl border-slate-300">
-                    <option value="">All Trainers</option>
-                    @foreach($trainers as $trainer)
-                        <option value="{{ $trainer->id }}" @selected((string) request('trainer_id') === (string) $trainer->id)>{{ $trainer->name }}</option>
-                    @endforeach
-                </select>
-                @if(auth()->user()->isSuperAdmin())
-                    <label for="groups-organization" class="sr-only">Organization</label>
-                    <select id="groups-organization" name="organization_id" class="rounded-xl border-slate-300">
-                        <option value="">All Organizations</option>
-                        @foreach($organizations as $organization)
-                            <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
-                        @endforeach
-                    </select>
+                @if(auth()->user()->hasAnyRole(['superadmin', 'admin']))
+                    <x-searchable-multi-select
+                        name="trainer_ids"
+                        label="Trainers"
+                        placeholder="Select trainers"
+                        :options="$trainers->map(fn ($trainer) => ['value' => $trainer->id, 'label' => $trainer->name])"
+                        :selected="request()->collect('trainer_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
                 @endif
-                <div class="flex gap-2 {{ auth()->user()->isSuperAdmin() ? '' : 'md:col-span-2' }}">
+                @if(auth()->user()->isSuperAdmin())
+                    <x-searchable-multi-select
+                        name="organization_ids"
+                        label="Organizations"
+                        placeholder="Select organizations"
+                        :options="$organizations->map(fn ($organization) => ['value' => $organization->id, 'label' => $organization->name])"
+                        :selected="request()->collect('organization_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
+                @endif
+                <div class="flex gap-2 {{ auth()->user()->isSuperAdmin() || auth()->user()->hasAnyRole(['superadmin', 'admin']) ? '' : 'md:col-span-2' }}">
                     <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
                     <a href="{{ route('groups.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
                 </div>
@@ -65,13 +71,16 @@
 
                         <div class="mt-6 flex flex-wrap gap-2">
                             <a href="{{ route('groups.show', $group) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">View</a>
-                            <a href="{{ route('groups.edit', $group) }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500">Edit</a>
-                            @if($group->trainers->isEmpty() && $group->learners->isEmpty())
-                                <form method="POST" action="{{ route('groups.destroy', $group) }}" onsubmit="return confirm('Delete this group only if it is empty of trainers and learners. Continue?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="inline-flex items-center justify-center rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100">Delete</button>
-                                </form>
+                            <a href="{{ route('chats.show', $group) }}" class="inline-flex items-center justify-center rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100">Chat</a>
+                            @if(auth()->user()->hasAnyRole(['superadmin', 'admin']))
+                                <a href="{{ route('groups.edit', $group) }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500">Edit</a>
+                                @if($group->trainers->isEmpty() && $group->learners->isEmpty())
+                                    <form method="POST" action="{{ route('groups.destroy', $group) }}" onsubmit="return confirm('Delete this group only if it is empty of trainers and learners. Continue?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="inline-flex items-center justify-center rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100">Delete</button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     </div>

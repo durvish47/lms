@@ -9,7 +9,13 @@
     <div class="py-6">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="page-card space-y-6">
-                <form method="POST" action="{{ route('quizzes.store') }}" class="space-y-6">
+                <form
+                    method="POST"
+                    action="{{ route('quizzes.store') }}"
+                    class="space-y-6"
+                    x-data="quizFormState(@js($chapterOptionsByTopic), @js($selectedTopicId), @js($selectedChapterId))"
+                    x-init="init()"
+                >
                     @csrf
 
                     <div class="grid gap-5 md:grid-cols-2">
@@ -24,23 +30,33 @@
                         </div>
 
                         <div class="space-y-2">
-                            <label for="topic_id">Topic</label>
-                            <select id="topic_id" name="topic_id">
-                                <option value="">Select Topic</option>
-                                @foreach($topics as $topic)
-                                    <option value="{{ $topic->id }}" @selected(old('topic_id') == $topic->id)>{{ $topic->title }}</option>
-                                @endforeach
-                            </select>
+                            <x-searchable-single-select
+                                name="topic_id"
+                                label="Topic"
+                                placeholder="Select Topic"
+                                change-event="quiz-topic-changed"
+                                :selected="old('topic_id', $selectedTopicId)"
+                                :options="$topics->map(fn ($topic) => [
+                                    'value' => $topic->id,
+                                    'label' => $topic->title,
+                                    'meta' => array_filter([
+                                        'Created by: ' . ($topic->creator?->name ?? 'System'),
+                                        'Scope: ' . ($topic->organization_id ? 'Tenant' : 'Global'),
+                                        $topic->organization?->name ? 'Tenant: ' . $topic->organization->name : null,
+                                    ]),
+                                ])"
+                            />
                         </div>
 
                         <div class="space-y-2">
-                            <label for="chapter_id">Chapter</label>
-                            <select id="chapter_id" name="chapter_id">
-                                <option value="">Select Chapter</option>
-                                @foreach($chapters as $chapter)
-                                    <option value="{{ $chapter->id }}" @selected(old('chapter_id') == $chapter->id)>{{ $chapter->title }}</option>
-                                @endforeach
-                            </select>
+                            <x-searchable-single-select
+                                name="chapter_id"
+                                label="Chapter"
+                                placeholder="Choose a chapter for the topic"
+                                options-event="quiz-chapter-options-changed"
+                                :selected="old('chapter_id', $selectedChapterId)"
+                                :options="$initialChapterOptions"
+                            />
                         </div>
 
                         <div class="space-y-2">

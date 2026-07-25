@@ -53,18 +53,44 @@
 
 <div class="mt-6">
     <label class="block text-sm font-medium text-slate-700">Groups</label>
-    <div class="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        @forelse($groups as $group)
-            <label class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <input type="checkbox" name="group_ids[]" value="{{ $group->id }}" class="mt-1 rounded border-slate-300 text-indigo-600" @checked(collect(old('group_ids', $selectedGroups ?? []))->contains($group->id))>
-                <span>
-                    <span class="block font-semibold text-slate-900">{{ $group->name }}</span>
-                    <span class="block text-sm text-slate-500">{{ $group->organization?->name ?? 'Organization' }}</span>
-                </span>
-            </label>
-        @empty
-            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">No groups available.</div>
-        @endforelse
+    <div x-data="assignmentGroupSearch()" class="mt-3 space-y-4">
+        <div class="flex flex-col gap-2 md:flex-row md:items-center">
+            <div class="relative flex-1">
+                <input
+                    type="text"
+                    x-model="search"
+                    placeholder="Search groups by name or organization"
+                    class="pl-10"
+                    aria-label="Search groups"
+                >
+            </div>
+            <p class="text-sm text-slate-500 md:min-w-fit">
+                Type to narrow the list below.
+            </p>
+        </div>
+
+        <div x-ref="cards" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            @forelse($groups as $group)
+                <label
+                    data-group-card
+                    x-show="matches({ name: @js($group->name), organization: @js($group->organization?->name ?? 'Organization') })"
+                    x-cloak
+                    class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                >
+                    <input type="checkbox" name="group_ids[]" value="{{ $group->id }}" class="mt-1 rounded border-slate-300 text-indigo-600" @checked(collect(old('group_ids', $selectedGroups ?? []))->contains($group->id))>
+                    <span>
+                        <span class="block font-semibold text-slate-900">{{ $group->name }}</span>
+                        <span class="block text-sm text-slate-500">{{ $group->organization?->name ?? 'Organization' }}</span>
+                    </span>
+                </label>
+            @empty
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">No groups available.</div>
+            @endforelse
+        </div>
+
+        <div x-cloak x-show="search.trim() && !hasVisibleGroups()" class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">
+            No groups match your search.
+        </div>
     </div>
     @error('group_ids')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
 </div>

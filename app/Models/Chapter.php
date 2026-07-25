@@ -23,7 +23,7 @@ class Chapter extends Model
 
     public function modules(): HasMany
     {
-        return $this->hasMany(Module::class);
+        return $this->hasMany(Module::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function quizzes()

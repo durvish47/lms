@@ -269,5 +269,13 @@ class AssignmentSubmissionController extends Controller
 
         abort_unless($submission->assignment_id === $assignment->id, 404);
         abort_unless($user->isSuperAdmin() || $assignment->organization_id === $user->organization_id, 403);
+
+        if ($user->isTrainer()) {
+            abort_unless(
+                $assignment->created_by === $user->id
+                    || $assignment->groups()->whereHas('trainers', fn ($query) => $query->whereKey($user->id))->exists(),
+                403
+            );
+        }
     }
 }

@@ -106,6 +106,16 @@
 
                             <div class="w-full xl:w-72">
 
+                                <div class="mb-4">
+                                    <a
+                                        href="{{ route('study-ai.index', ['topic_id' => $item['topic']->id]) }}"
+                                        class="inline-flex w-full items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 font-medium text-indigo-700 transition hover:bg-indigo-100">
+
+                                        Study with AI
+
+                                    </a>
+                                </div>
+
                                 @if($item['next_module'])
 
                                     <div class="rounded-2xl border bg-slate-50 p-5">

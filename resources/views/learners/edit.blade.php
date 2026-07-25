@@ -25,12 +25,17 @@
 
                     <div class="space-y-2">
                         <label for="organization_id" class="text-sm font-medium text-slate-700">Organization</label>
-                        <select id="organization_id" name="organization_id" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5">
-                            <option value="">Independent</option>
+                        <select id="organization_id" name="organization_id" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5" {{ auth()->user()->isSuperAdmin() ? '' : 'required' }}>
+                            @if(auth()->user()->isSuperAdmin())
+                                <option value="">Independent</option>
+                            @endif
                             @foreach($organizations as $organization)
                                 <option value="{{ $organization->id }}" @selected(old('organization_id', $learner->organization_id) == $organization->id)>{{ $organization->name }}</option>
                             @endforeach
                         </select>
+                        @if(auth()->user()->isSuperAdmin())
+                            <p class="text-sm text-slate-500">Leave this blank to keep the learner independent.</p>
+                        @endif
                     </div>
 
                     <div class="space-y-2">

@@ -39,7 +39,7 @@
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-slate-500">Sort Order</dt>
+                        <dt class="text-sm font-medium text-slate-500">Module Order</dt>
                         <dd class="mt-1 text-base font-semibold text-slate-900">{{ $module->sort_order }}</dd>
                     </div>
                     <div>
@@ -50,7 +50,40 @@
 
                 <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
                     <p class="text-sm font-semibold text-slate-700">Content</p>
-                    <div class="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{{ $module->content ?: 'No content provided.' }}</div>
+                    @php($moduleContent = trim((string) $module->content))
+                    <div class="module-content mt-3">
+                        @if($moduleContent === '')
+                            <p>No content provided.</p>
+                        @elseif($moduleContent === strip_tags($moduleContent))
+                            {!! nl2br(e($moduleContent)) !!}
+                        @else
+                            {!! $moduleContent !!}
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-900">Modules in This Chapter</h3>
+                        <p class="mt-1 text-sm text-slate-500">Ordered by module sequence inside the current chapter.</p>
+                    </div>
+                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-600">{{ $chapterModules->count() }} total</span>
+                </div>
+
+                <div class="mt-4 space-y-3">
+                    @forelse($chapterModules as $item)
+                        <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 {{ $item->id === $module->id ? 'ring-2 ring-indigo-200' : '' }}">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-900">{{ $item->title }}</p>
+                                <p class="mt-1 text-xs text-slate-500">{{ \Illuminate\Support\Str::limit(strip_tags((string) $item->content), 80) ?: 'No content provided.' }}</p>
+                            </div>
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">#{{ $item->sort_order }}</span>
+                        </div>
+                    @empty
+                        <p class="text-sm text-slate-500">No modules in this chapter yet.</p>
+                    @endforelse
                 </div>
             </div>
 

@@ -18,8 +18,9 @@
                 <label for="organizations-status" class="sr-only">Organization status</label>
                 <select id="organizations-status" name="status" class="rounded-xl border-slate-300">
                     <option value="">All Statuses</option>
-                    <option value="active" @selected(request('status') === 'active')>Active</option>
-                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="pending" @selected(request('status') === 'pending')>Pending</option>
+                <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
                 </select>
                 <div class="flex gap-2 md:col-span-2">
                     <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
@@ -46,7 +47,7 @@
                                     <td class="px-6 py-4 text-sm text-slate-600">{{ $organization->slug }}</td>
                                     <td class="px-6 py-4 text-sm text-slate-600">{{ $organization->email ?: 'Not provided' }}</td>
                                     <td class="px-6 py-4 text-sm">
-                                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $organization->status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $organization->status === 'active' ? 'bg-emerald-100 text-emerald-700' : ($organization->status === 'pending' ? 'bg-cyan-100 text-cyan-700' : 'bg-amber-100 text-amber-700') }}">
                                             {{ ucfirst($organization->status) }}
                                         </span>
                                     </td>

@@ -24,7 +24,6 @@ class StoreOrganizationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'max:255'],
-            'slug' => ['required', 'unique:organizations,slug'],
             'email' => ['nullable', 'email'],
             'phone' => ['nullable'],
         ];

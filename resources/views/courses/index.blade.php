@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-2">
             <h2 class="page-title">Course Catalog</h2>
-            <p class="page-subtitle">Browse published courses in your organization.</p>
+            <p class="page-subtitle">Browse published courses in your organization and shared global courses.</p>
         </div>
     </x-slot>
 
@@ -15,7 +15,7 @@
                         <div>
                             <div class="flex items-start justify-between gap-4">
                                 <div>
-                                    <p class="text-sm text-slate-500">{{ $topic->organization?->name ?? 'Organization' }}</p>
+                                    <p class="text-sm text-slate-500">{{ $topic->organization?->name ?? 'Global' }}</p>
                                     <h3 class="mt-1 text-lg font-semibold text-slate-900">{{ $topic->title }}</h3>
                                 </div>
                                 <span class="{{ $isEnrolled ? 'badge-success' : 'badge-warning' }}">{{ $isEnrolled ? 'Enrolled' : 'Available' }}</span>
@@ -24,7 +24,7 @@
                             <p class="mt-4 text-sm leading-6 text-slate-600">{{ $topic->description ?: 'No description available.' }}</p>
 
                             <div class="mt-5 text-sm text-slate-600">
-                                Modules: <span class="font-semibold text-slate-900">{{ $topic->chapters->sum(fn ($chapter) => $chapter->modules->count()) }}</span>
+                                Modules: <span class="font-semibold text-slate-900">{{ $topic->modules_count ?? 0 }}</span>
                             </div>
                         </div>
 

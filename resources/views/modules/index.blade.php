@@ -15,20 +15,20 @@
             <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-5">
                 <label for="modules-search" class="sr-only">Search modules</label>
                 <input id="modules-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search modules" class="rounded-xl border-slate-300">
-                <label for="modules-topic" class="sr-only">Topic</label>
-                <select id="modules-topic" name="topic_id" class="rounded-xl border-slate-300">
-                    <option value="">All Topics</option>
-                    @foreach($topics as $topic)
-                        <option value="{{ $topic->id }}" @selected((string) request('topic_id') === (string) $topic->id)>{{ $topic->title }}</option>
-                    @endforeach
-                </select>
-                <label for="modules-chapter" class="sr-only">Chapter</label>
-                <select id="modules-chapter" name="chapter_id" class="rounded-xl border-slate-300">
-                    <option value="">All Chapters</option>
-                    @foreach($chapters as $chapter)
-                        <option value="{{ $chapter->id }}" @selected((string) request('chapter_id') === (string) $chapter->id)>{{ $chapter->title }}</option>
-                    @endforeach
-                </select>
+                <x-searchable-multi-select
+                    name="topic_ids"
+                    label="Topics"
+                    placeholder="Select topics"
+                    :options="$topics->map(fn ($topic) => ['value' => $topic->id, 'label' => $topic->title])"
+                    :selected="request()->collect('topic_ids')->map(fn ($id) => (string) $id)->all()"
+                />
+                <x-searchable-multi-select
+                    name="chapter_ids"
+                    label="Chapters"
+                    placeholder="Select chapters"
+                    :options="$chapters->map(fn ($chapter) => ['value' => $chapter->id, 'label' => $chapter->title])"
+                    :selected="request()->collect('chapter_ids')->map(fn ($id) => (string) $id)->all()"
+                />
                 <label for="modules-content-type" class="sr-only">Content type</label>
                 <select id="modules-content-type" name="content_type" class="rounded-xl border-slate-300">
                     <option value="">All Content Types</option>
@@ -66,10 +66,11 @@
                         </div>
 
                         <p class="mt-2 text-sm text-slate-500">{{ $module->chapter?->title }}</p>
-                        <p class="mt-4 text-sm leading-6 text-slate-600">{{ \Illuminate\Support\Str::limit($module->content, 120) ?: 'No content available.' }}</p>
+                        @php($modulePreview = \Illuminate\Support\Str::limit((string) \Illuminate\Support\Str::of(strip_tags($module->content ?? ''))->squish(), 120))
+                        <p class="mt-4 text-sm leading-6 text-slate-600">{{ $modulePreview ?: 'No content available.' }}</p>
 
                         <div class="mt-4 text-sm text-slate-600">
-                            Sort Order: <span class="font-semibold text-slate-900">{{ $module->sort_order }}</span>
+                            Module Order: <span class="font-semibold text-slate-900">{{ $module->sort_order }}</span>
                         </div>
 
                         <div class="mt-6 flex flex-wrap gap-2">

@@ -22,13 +22,13 @@
                     <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
                 </select>
                 @if(auth()->user()->isSuperAdmin())
-                    <label for="trainers-organization" class="sr-only">Organization</label>
-                    <select id="trainers-organization" name="organization_id" class="rounded-xl border-slate-300">
-                        <option value="">All Organizations</option>
-                        @foreach($organizations as $organization)
-                            <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-searchable-multi-select
+                        name="organization_ids"
+                        label="Organizations"
+                        placeholder="Select organizations"
+                        :options="$organizations->map(fn ($organization) => ['value' => $organization->id, 'label' => $organization->name])"
+                        :selected="request()->collect('organization_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
                 @endif
                 <div class="flex gap-2 {{ auth()->user()->isSuperAdmin() ? '' : 'md:col-span-2' }}">
                     <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
