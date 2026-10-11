@@ -2,6 +2,7 @@
 
     @php
         $user = auth()->user();
+        $hasUnreadGroupMessages = app(\App\Services\GroupChatReadService::class)->hasUnreadMessages($user);
 
         $isContentActive = request()->routeIs(
             'topics.*',
@@ -9,7 +10,8 @@
             'modules.*',
             'skills.*',
             'questions.*',
-            'quizzes.*'
+            'quizzes.*',
+            'assignments.*'
         );
 
         $isPeopleActive = request()->routeIs(
@@ -23,11 +25,20 @@
         $isLearningActive = request()->routeIs(
             'my-learning.*',
             'my-quizzes.*',
+            'my-assignments.*',
             'certificates.*',
+            'courses.*',
             'topics.learn',
             'topic.completed',
             'modules.learn',
-            'attempts.result'
+            'attempts.result',
+            'chats.*',
+            'study-ai.*'
+        );
+
+        $isAssignmentsActive = request()->routeIs(
+            'assignments.*',
+            'my-assignments.*'
         );
 
         $desktopLinkClass = 'rounded-lg px-3 py-2 text-sm font-medium transition';
@@ -57,9 +68,24 @@
 
                 <a
                     href="{{ route('dashboard') }}"
-                    class="{{ $desktopLinkClass }} {{ request()->routeIs('dashboard') ? $desktopActiveClass : $desktopInactiveClass }}">
+                    @if(request()->routeIs('dashboard')) aria-current="page" @endif
+                    class="{{ $desktopLinkClass }} {{ request()->routeIs('dashboard') ? $desktopActiveClass : $desktopInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                     Dashboard
+
+                </a>
+
+                <a
+                    href="{{ route('chats.index') }}"
+                    @if(request()->routeIs('chats.*')) aria-current="page" @endif
+                    class="{{ $desktopLinkClass }} {{ request()->routeIs('chats.*') ? $desktopActiveClass : $desktopInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+
+                    <span class="inline-flex items-center gap-2">
+                        Group Chat
+                        @if($hasUnreadGroupMessages)
+                            <span class="inline-block h-2.5 w-2.5 rounded-full bg-red-500 shadow"></span>
+                        @endif
+                    </span>
 
                 </a>
 
@@ -68,7 +94,8 @@
                     <details class="group relative">
 
                         <summary
-                            class="{{ $desktopLinkClass }} {{ $isContentActive ? $desktopActiveClass : $desktopInactiveClass }} flex cursor-pointer list-none items-center gap-1">
+                            class="{{ $desktopLinkClass }} {{ $isContentActive ? $desktopActiveClass : $desktopInactiveClass }} flex cursor-pointer list-none items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            aria-haspopup="menu">
 
                             Content
 
@@ -97,7 +124,8 @@
 
                             <a
                                 href="{{ route('topics.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('topics.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('topics.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('topics.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Topics
 
@@ -105,7 +133,8 @@
 
                             <a
                                 href="{{ route('chapters.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('chapters.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('chapters.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('chapters.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Chapters
 
@@ -113,7 +142,8 @@
 
                             <a
                                 href="{{ route('modules.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('modules.*') && !request()->routeIs('modules.learn') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('modules.*') && !request()->routeIs('modules.learn')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('modules.*') && !request()->routeIs('modules.learn') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Modules
 
@@ -127,7 +157,8 @@
 
                             <a
                                 href="{{ route('skills.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('skills.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('skills.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('skills.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Skills
 
@@ -135,7 +166,8 @@
 
                             <a
                                 href="{{ route('questions.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('questions.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('questions.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('questions.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Questions
 
@@ -143,11 +175,32 @@
 
                             <a
                                 href="{{ route('quizzes.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('quizzes.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('quizzes.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('quizzes.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Quizzes
 
                             </a>
+
+                            <a
+                                href="{{ route('assignments.index') }}"
+                                @if($isAssignmentsActive) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ $isAssignmentsActive ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+
+                                Assignments
+
+                            </a>
+
+                            @if($user->isTrainer())
+                                <a
+                                    href="{{ route('groups.index') }}"
+                                    @if(request()->routeIs('groups.*')) aria-current="page" @endif
+                                    class="{{ $mobileLinkClass }} {{ request()->routeIs('groups.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+
+                                    Groups
+
+                                </a>
+                            @endif
 
                         </div>
 
@@ -191,7 +244,8 @@
 
                                 <a
                                     href="{{ route('organization-admins.index') }}"
-                                    class="{{ $mobileLinkClass }} {{ request()->routeIs('organization-admins.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                    @if(request()->routeIs('organization-admins.*')) aria-current="page" @endif
+                                    class="{{ $mobileLinkClass }} {{ request()->routeIs('organization-admins.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                     Organization Admins
 
@@ -201,7 +255,8 @@
 
                             <a
                                 href="{{ route('trainers.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('trainers.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('trainers.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('trainers.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Trainers
 
@@ -209,7 +264,8 @@
 
                             <a
                                 href="{{ route('learners.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('learners.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('learners.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('learners.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Learners
 
@@ -223,7 +279,8 @@
 
                             <a
                                 href="{{ route('groups.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('groups.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('groups.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('groups.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Groups
 
@@ -231,9 +288,18 @@
 
                             <a
                                 href="{{ route('enrollments.index') }}"
-                                class="{{ $mobileLinkClass }} {{ request()->routeIs('enrollments.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                @if(request()->routeIs('enrollments.*')) aria-current="page" @endif
+                                class="{{ $mobileLinkClass }} {{ request()->routeIs('enrollments.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                                 Enrollments
+
+                            </a>
+
+                            <a
+                                href="{{ route('assignments.index') }}"
+                                class="{{ $mobileLinkClass }} {{ $isAssignmentsActive ? $mobileActiveClass : $mobileInactiveClass }}">
+
+                                Assignments
 
                             </a>
 
@@ -253,6 +319,14 @@
 
                     </a>
 
+                    <a
+                        href="{{ route('organization-approvals.index') }}"
+                        class="{{ $desktopLinkClass }} {{ request()->routeIs('organization-approvals.*') ? $desktopActiveClass : $desktopInactiveClass }}">
+
+                        Approvals
+
+                    </a>
+
                 @endif
 
                 @if($user->hasRole('learner'))
@@ -266,10 +340,34 @@
                     </a>
 
                     <a
+                        href="{{ route('courses.index') }}"
+                        class="{{ $desktopLinkClass }} {{ request()->routeIs('courses.*') ? $desktopActiveClass : $desktopInactiveClass }}">
+
+                        Course Catalog
+
+                    </a>
+
+                    <a
                         href="{{ route('my-quizzes.index') }}"
                         class="{{ $desktopLinkClass }} {{ request()->routeIs('my-quizzes.*') ? $desktopActiveClass : $desktopInactiveClass }}">
 
                         My Quizzes
+
+                    </a>
+
+                    <a
+                        href="{{ route('my-assignments.index') }}"
+                        class="{{ $desktopLinkClass }} {{ request()->routeIs('my-assignments.*') ? $desktopActiveClass : $desktopInactiveClass }}">
+
+                        My Assignments
+
+                    </a>
+
+                    <a
+                        href="{{ route('study-ai.index') }}"
+                        class="{{ $desktopLinkClass }} {{ request()->routeIs('study-ai.*') ? $desktopActiveClass : $desktopInactiveClass }}">
+
+                        AI Study Chat
 
                     </a>
 
@@ -330,7 +428,8 @@
 
                         <a
                             href="{{ route('profile.edit') }}"
-                            class="{{ $mobileLinkClass }} {{ request()->routeIs('profile.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                            @if(request()->routeIs('profile.*')) aria-current="page" @endif
+                            class="{{ $mobileLinkClass }} {{ request()->routeIs('profile.*') ? $mobileActiveClass : $mobileInactiveClass }} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
 
                             Profile Settings
 
@@ -407,6 +506,19 @@
 
                         </a>
 
+                <a
+                    href="{{ route('chats.index') }}"
+                    class="{{ $mobileLinkClass }} {{ request()->routeIs('chats.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+
+                            <span class="inline-flex items-center gap-2">
+                                Group Chat
+                                @if($hasUnreadGroupMessages)
+                                    <span class="inline-block h-2.5 w-2.5 rounded-full bg-red-500 shadow"></span>
+                                @endif
+                            </span>
+
+                        </a>
+
                         @if($user->hasAnyRole(['superadmin', 'admin', 'trainer']))
 
                             <div class="px-3 pt-4 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -448,6 +560,9 @@
                             <a href="{{ route('organizations.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('organizations.*') ? $mobileActiveClass : $mobileInactiveClass }}">
                                 Organizations
                             </a>
+                            <a href="{{ route('organization-approvals.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('organization-approvals.*') ? $mobileActiveClass : $mobileInactiveClass }}">
+                                Approvals
+                            </a>
 
                         @endif
 
@@ -458,7 +573,10 @@
                             </div>
 
                             <a href="{{ route('my-learning.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('my-learning.*') ? $mobileActiveClass : $mobileInactiveClass }}">My Learning</a>
+                            <a href="{{ route('courses.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('courses.*') ? $mobileActiveClass : $mobileInactiveClass }}">Course Catalog</a>
                             <a href="{{ route('my-quizzes.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('my-quizzes.*') ? $mobileActiveClass : $mobileInactiveClass }}">My Quizzes</a>
+                            <a href="{{ route('my-assignments.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('my-assignments.*') ? $mobileActiveClass : $mobileInactiveClass }}">My Assignments</a>
+                            <a href="{{ route('study-ai.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('study-ai.*') ? $mobileActiveClass : $mobileInactiveClass }}">AI Study Chat</a>
                             <a href="{{ route('certificates.index') }}" class="{{ $mobileLinkClass }} {{ request()->routeIs('certificates.*') ? $mobileActiveClass : $mobileInactiveClass }}">Certificates</a>
 
                         @endif

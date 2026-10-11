@@ -38,6 +38,17 @@
                         <span class="text-sm font-medium text-slate-700">Allow self enrollment</span>
                     </label>
 
+                    <div class="space-y-2">
+                        <x-searchable-single-select
+                            name="final_assessment_quiz_id"
+                            label="Final Assessment Quiz"
+                            placeholder="Assign a topic-level final assessment"
+                            :selected="old('final_assessment_quiz_id', $topic->final_assessment_quiz_id)"
+                            :options="$finalAssessmentQuizOptions"
+                        />
+                        <p class="text-xs text-slate-500">Choose the quiz learners should take after completing this topic. Only topic-level quizzes are shown.</p>
+                    </div>
+
                     <div class="flex items-center gap-3">
                         <a href="{{ route('topics.show', $topic) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Cancel</a>
                         <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Update Topic</button>

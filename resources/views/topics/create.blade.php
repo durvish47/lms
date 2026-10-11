@@ -1,153 +1,57 @@
 <x-app-layout>
-
     <x-slot name="header">
-
-        <div>
-            <h2 class="text-3xl font-bold text-slate-900">
-                Create Topic
-            </h2>
-
-            <p class="text-slate-500 mt-1">
-                Create a new learning topic or course.
-            </p>
+        <div class="flex flex-col gap-2">
+            <h2 class="page-title">Create Topic</h2>
+            <p class="page-subtitle">Create a new learning topic or course.</p>
         </div>
-
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-6">
+        <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <form method="POST" action="{{ route('topics.store') }}" class="page-card space-y-5">
+                @csrf
 
-        <div class="max-w-4xl mx-auto">
+                <div class="space-y-2">
+                    <label for="title">Topic Title</label>
+                    <input id="title" type="text" name="title" value="{{ old('title') }}" placeholder="Example: Spoken English Basics" required>
+                </div>
 
-            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-8">
+                <div class="space-y-2">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="5" placeholder="Describe this topic...">{{ old('description') }}</textarea>
+                </div>
 
-                <form
-                    method="POST"
-                    action="{{ route('topics.store') }}"
-                    class="space-y-6">
-
-                    @csrf
-
-                    <div>
-
-                        <label
-                            class="block text-sm font-semibold text-slate-700 mb-2">
-
-                            Topic Title
-
-                        </label>
-
-                        <input
-                            type="text"
-                            name="title"
-                            value="{{ old('title') }}"
-                            class="w-full rounded-xl border-slate-300 focus:border-blue-500 focus:ring-blue-500"
-                            placeholder="Example: Spoken English Basics"
-                            required>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            class="block text-sm font-semibold text-slate-700 mb-2">
-
-                            Description
-
-                        </label>
-
-                        <textarea
-                            name="description"
-                            rows="5"
-                            class="w-full rounded-xl border-slate-300 focus:border-blue-500 focus:ring-blue-500"
-                            placeholder="Describe this topic...">{{ old('description') }}</textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            class="block text-sm font-semibold text-slate-700 mb-2">
-
-                            Organization
-
-                        </label>
-
-                        <select
-                            name="organization_id"
-                            class="w-full rounded-xl border-slate-300 focus:border-blue-500 focus:ring-blue-500">
-
-                            <option value="">
-                                Independent Topic
-                            </option>
-
+                @if(auth()->user()->isSuperAdmin())
+                    <div class="space-y-2">
+                        <label for="organization_id">Organization</label>
+                        <select id="organization_id" name="organization_id">
+                            <option value="">Independent Topic</option>
                             @foreach($organizations as $organization)
-
-                                <option
-                                    value="{{ $organization->id }}"
-                                    @selected(old('organization_id') == $organization->id)>
-
-                                    {{ $organization->name }}
-
-                                </option>
-
+                                <option value="{{ $organization->id }}" @selected(old('organization_id') == $organization->id)>{{ $organization->name }}</option>
                             @endforeach
-
                         </select>
-
                     </div>
-
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
-
-                        <label class="flex items-center gap-3 cursor-pointer">
-
-                            <input
-                                type="checkbox"
-                                name="allow_self_enrollment"
-                                value="1"
-                                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-
-                            <div>
-
-                                <div class="font-semibold text-slate-800">
-                                    Allow Self Enrollment
-                                </div>
-
-                                <div class="text-sm text-slate-500">
-                                    Learners can discover and enroll in this topic themselves.
-                                </div>
-
-                            </div>
-
-                        </label>
-
+                @else
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                        This topic will be created inside your organization automatically.
                     </div>
+                @endif
 
-                    <div class="pt-4 flex justify-end gap-3">
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="allow_self_enrollment" value="1" class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" @checked(old('allow_self_enrollment'))>
+                        <span>
+                            <span class="block font-semibold text-slate-900">Allow Self Enrollment</span>
+                            <span class="block text-sm text-slate-500">Learners can discover and enroll in this topic themselves.</span>
+                        </span>
+                    </label>
+                </div>
 
-                        <a
-                            href="{{ route('topics.index') }}"
-                            class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50">
-
-                            Cancel
-
-                        </a>
-
-                        <button
-                            type="submit"
-                            class="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition">
-
-                            Save Topic
-
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
+                <div class="flex flex-wrap justify-end gap-3">
+                    <a href="{{ route('topics.index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Save Topic</button>
+                </div>
+            </form>
         </div>
-
     </div>
-
 </x-app-layout>

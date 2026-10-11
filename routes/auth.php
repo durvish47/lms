@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\OrganizationRequestController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -16,6 +17,12 @@ Route::middleware('guest')->group(function () {
         ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store']);
+
+    Route::get('organization-request', [OrganizationRequestController::class, 'create'])
+        ->name('organization-request.create');
+
+    Route::post('organization-request', [OrganizationRequestController::class, 'store'])
+        ->name('organization-request.store');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

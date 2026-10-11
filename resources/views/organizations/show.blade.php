@@ -25,7 +25,7 @@
                     <div>
                         <dt class="text-sm font-medium text-slate-500">Status</dt>
                         <dd class="mt-1">
-                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $organization->status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $organization->status === 'active' ? 'bg-emerald-100 text-emerald-700' : ($organization->status === 'pending' ? 'bg-cyan-100 text-cyan-700' : 'bg-amber-100 text-amber-700') }}">
                                 {{ ucfirst($organization->status) }}
                             </span>
                         </dd>
@@ -39,6 +39,21 @@
                     <div>
                         <dt class="text-sm font-medium text-slate-500">Phone</dt>
                         <dd class="mt-1 text-base font-semibold text-slate-900">{{ $organization->phone ?: 'Not provided' }}</dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Contact Person</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900">{{ $organization->contact_name ?: 'Not provided' }}</dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Contact Email</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900">{{ $organization->contact_email ?: 'Not provided' }}</dd>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <dt class="text-sm font-medium text-slate-500">Description</dt>
+                        <dd class="mt-1 text-base leading-7 text-slate-900">{{ $organization->description ?: 'No description provided.' }}</dd>
                     </div>
                 </dl>
             </div>

@@ -12,16 +12,40 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
+                <label for="enrollments-search" class="sr-only">Search enrollments</label>
+                <input id="enrollments-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search enrollments" class="rounded-xl border-slate-300">
+                <label for="enrollments-status" class="sr-only">Enrollment status</label>
+                <select id="enrollments-status" name="status" class="rounded-xl border-slate-300">
+                    <option value="">All Statuses</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="completed" @selected(request('status') === 'completed')>Completed</option>
+                    <option value="dropped" @selected(request('status') === 'dropped')>Dropped</option>
+                    <option value="expired" @selected(request('status') === 'expired')>Expired</option>
+                </select>
+                <x-searchable-multi-select
+                    name="topic_ids"
+                    label="Topics"
+                    placeholder="Select topics"
+                    :options="$topics->map(fn ($topic) => ['value' => $topic->id, 'label' => $topic->title])"
+                    :selected="request()->collect('topic_ids')->map(fn ($id) => (string) $id)->all()"
+                />
+                <div class="flex gap-2 md:col-span-4">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
+                    <a href="{{ route('enrollments.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
+                </div>
+            </form>
+
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200">
                         <thead class="bg-slate-50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Learner</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Topic</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Type</th>
-                                <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Status</th>
-                                <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Actions</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Learner</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Topic</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Type</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Status</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 bg-white">

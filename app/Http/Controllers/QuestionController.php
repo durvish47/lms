@@ -19,42 +19,29 @@ class QuestionController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'organization_id' => ['nullable', 'integer'],
+            'organization_ids' => ['nullable', 'array'],
+            'organization_ids.*' => ['integer'],
             'question_type' => ['nullable', Rule::in(['mcq', 'true_false', 'fill_blank', 'multi_select'])],
             'difficulty_level' => ['nullable', Rule::in(['1', '2', '3'])],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
-            'skill_id' => ['nullable', 'integer'],
+            'skill_ids' => ['nullable', 'array'],
+            'skill_ids.*' => ['integer'],
         ]);
 
         $search = trim((string) $request->query('search', ''));
-        $organizationId = $user->isSuperAdmin()
-            ? ($validated['organization_id'] ?? null)
-            : $user->organization_id;
-
-        if ($user->isSuperAdmin() && $organizationId) {
-            abort_unless(
-                \App\Models\Organization::whereKey($organizationId)->exists(),
-                403
-            );
-        }
-
-        if (! empty($validated['skill_id'] ?? null)) {
-            $skillQuery = Skill::query();
-
-            if (! $user->isSuperAdmin()) {
-                $skillQuery->where('organization_id', $user->organization_id);
-            } elseif ($organizationId) {
-                $skillQuery->where('organization_id', $organizationId);
-            }
-
-            abort_unless($skillQuery->whereKey($validated['skill_id'])->exists(), 403);
-        }
+        $organizationIds = collect($validated['organization_ids'] ?? [])
+            ->filter()
+            ->map(fn ($organizationId) => (int) $organizationId)
+            ->unique()
+            ->values();
+        $skillIds = collect($validated['skill_ids'] ?? [])
+            ->filter()
+            ->map(fn ($skillId) => (int) $skillId)
+            ->unique()
+            ->values();
 
         $questions = Question::with('skills')
-            ->when(
-                $user->isSuperAdmin() && $organizationId,
-                fn ($query) => $query->where('organization_id', $organizationId)
-            )
+            ->when($user->isSuperAdmin() && $organizationIds->isNotEmpty(), fn ($query) => $query->whereIn('organization_id', $organizationIds))
             ->when(
                 ! $user->isSuperAdmin(),
                 fn ($query) => $query->where('organization_id', $user->organization_id)
@@ -78,16 +65,32 @@ class QuestionController extends Controller
                 fn ($query) => $query->where('is_active', $validated['status'] === 'active')
             )
             ->when(
-                ! empty($validated['skill_id'] ?? null),
-                fn ($query) => $query->whereHas('skills', fn ($skillQuery) => $skillQuery->whereKey($validated['skill_id']))
+                $skillIds->isNotEmpty(),
+                fn ($query) => $query->whereHas('skills', fn ($skillQuery) => $skillQuery->whereIn('skills.id', $skillIds))
             )
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? \App\Models\Organization::orderBy('name')->get()
+            : collect();
+
+        $skills = Skill::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationIds->isNotEmpty(),
+                fn ($query) => $query->whereIn('organization_id', $organizationIds)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('name')
+            ->get();
+
         return view(
             'questions.index',
-            compact('questions')
+            compact('questions', 'organizations', 'skills')
         );
     }
 

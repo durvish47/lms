@@ -22,13 +22,14 @@
 
     <div class="space-y-6">
 
-        @if(session('error'))
-
-            <div class="bg-red-100 text-red-700 p-4 rounded-lg">
-                {{ session('error') }}
+        <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-3">
+            <label for="quiz-attempts-search" class="sr-only">Search quizzes</label>
+            <input id="quiz-attempts-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search quizzes, topics, or chapters" class="rounded-xl border-slate-300 md:col-span-2">
+            <div class="flex gap-2 md:col-span-1">
+                <button type="submit" class="btn-primary">Search</button>
+                <a href="{{ route('my-quizzes.index') }}" class="btn-secondary">Reset</a>
             </div>
-
-        @endif
+        </form>
 
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
 

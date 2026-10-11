@@ -18,11 +18,6 @@
                         <input id="name" type="text" name="name" value="{{ old('name', $organization->name) }}" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5" required>
                     </div>
 
-                    <div class="space-y-2">
-                        <label for="slug" class="text-sm font-medium text-slate-700">Slug</label>
-                        <input id="slug" type="text" name="slug" value="{{ old('slug', $organization->slug) }}" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5" required>
-                    </div>
-
                     <div class="grid gap-5 md:grid-cols-2">
                         <div class="space-y-2">
                             <label for="email" class="text-sm font-medium text-slate-700">Email</label>
@@ -39,6 +34,7 @@
                         <label for="status" class="text-sm font-medium text-slate-700">Status</label>
                         <select id="status" name="status" class="block w-full rounded-xl border border-slate-300 px-4 py-2.5" required>
                             <option value="active" @selected(old('status', $organization->status) === 'active')>Active</option>
+                            <option value="pending" @selected(old('status', $organization->status) === 'pending')>Pending</option>
                             <option value="inactive" @selected(old('status', $organization->status) === 'inactive')>Inactive</option>
                         </select>
                     </div>

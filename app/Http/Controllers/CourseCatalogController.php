@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Topic;
 use App\Models\Enrollment;
+use App\Models\Module;
+use App\Models\Topic;
 
 class CourseCatalogController extends Controller
 {
@@ -11,28 +12,26 @@ class CourseCatalogController extends Controller
     {
         $user = auth()->user();
 
-        $topics = Topic::where(
-            'is_published',
-            true
-        )
-        ->where(
-            'allow_self_enrollment',
-            true
-        )
-        ->when(
-            !$user->isSuperAdmin(),
-            fn ($query) => $query->where(function ($topicQuery) use ($user) {
-                $topicQuery->where(
-                    'organization_id',
-                    $user->organization_id
-                )->orWhereNull('organization_id');
+        $topics = Topic::query()
+            ->select('topics.*')
+            ->addSelect([
+                'modules_count' => Module::query()
+                    ->selectRaw('count(*)')
+                    ->join('chapters', 'chapters.id', '=', 'modules.chapter_id')
+                    ->whereColumn('chapters.topic_id', 'topics.id'),
+            ])
+            ->where('is_published', true)
+            ->where(function ($query) use ($user) {
+                $query->whereNull('organization_id')
+                    ->orWhere('organization_id', $user->organization_id);
             })
-        )
-        ->with([
-            'chapters.modules'
-        ])
-        ->latest()
-        ->get();
+            ->with([
+                'organization:id,name',
+                'enrollments' => fn ($query) => $query->where('user_id', $user->id),
+            ])
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
 
         return view(
             'courses.index',
@@ -40,52 +39,31 @@ class CourseCatalogController extends Controller
         );
     }
 
-    public function enroll(
-        Topic $topic
-    ) {
+    public function enroll(Topic $topic)
+    {
         $user = auth()->user();
 
         abort_unless(
-            $topic->is_published
-                && $topic->allow_self_enrollment,
+            $topic->is_published &&
+            (
+                $topic->organization_id === null
+                || $topic->organization_id === $user->organization_id
+            ),
             403
         );
 
-        abort_unless(
-            $user->isSuperAdmin()
-                || $topic->organization_id === null
-                || $topic->organization_id === $user->organization_id,
-            403
-        );
-
-        $exists = Enrollment::where(
-            'user_id',
-            auth()->id()
-        )
-        ->where(
-            'topic_id',
-            $topic->id
-        )
-        ->exists();
-
-        if (!$exists) {
-
-            Enrollment::create([
-
-                'user_id' => auth()->id(),
-
+        Enrollment::firstOrCreate(
+            [
+                'user_id' => $user->id,
                 'topic_id' => $topic->id,
-
-                'enrolled_by' => auth()->id(),
-
+            ],
+            [
+                'enrolled_by' => $user->id,
                 'enrollment_type' => 'self',
-
                 'status' => 'active',
-
                 'enrolled_at' => now(),
-
-            ]);
-        }
+            ]
+        );
 
         return redirect()
             ->route('my-learning.index')

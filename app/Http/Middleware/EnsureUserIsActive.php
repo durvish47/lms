@@ -24,6 +24,22 @@ class EnsureUserIsActive
                 ->with('error', 'Your account is inactive. Please contact an administrator.');
         }
 
+        if ($user && $user->organization_id && $user->organization && $user->organization->status !== 'active') {
+            Auth::guard('web')->logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->with(
+                    'error',
+                    $user->organization->status === 'pending'
+                        ? 'Your organization request is still pending superadmin approval.'
+                        : 'Your organization is inactive. Please contact a superadmin.'
+                );
+        }
+
         return $next($request);
     }
 }

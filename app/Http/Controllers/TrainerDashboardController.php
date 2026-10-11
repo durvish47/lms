@@ -22,11 +22,12 @@ class TrainerDashboardController extends Controller
 
         $trainerId = auth()->id();
         $organizationId = $user->organization_id;
+        $groupIds = collect();
 
         if ($user->isTrainer()) {
-            $groupIds = $user->trainerGroups()->pluck('groups.id');
-
-            $groups = $user->trainerGroups()->count();
+            $trainerGroups = $user->trainerGroups()->get();
+            $groupIds = $trainerGroups->pluck('id');
+            $groups = $trainerGroups->count();
 
             $learners = User::role('learner')
                 ->whereHas(
@@ -38,10 +39,12 @@ class TrainerDashboardController extends Controller
                 )
                 ->count();
 
-            $attemptsQuery = QuizAttempt::with([
-                'quiz',
-                'user'
-            ])->whereHas(
+            $attemptsQuery = QuizAttempt::query()
+                ->select('id', 'quiz_id', 'user_id', 'score_percentage', 'is_passed', 'created_at')
+                ->with([
+                    'quiz:id,title',
+                    'user:id,name',
+                ])->whereHas(
                 'user',
                 fn ($query) => $query
                     ->role('learner')
@@ -93,10 +96,12 @@ class TrainerDashboardController extends Controller
                 )
                 ->count();
 
-            $attemptsQuery = QuizAttempt::with([
-                'quiz',
-                'user'
-            ])->whereHas(
+            $attemptsQuery = QuizAttempt::query()
+                ->select('id', 'quiz_id', 'user_id', 'score_percentage', 'is_passed', 'created_at')
+                ->with([
+                    'quiz:id,title',
+                    'user:id,name',
+                ])->whereHas(
                 'user',
                 fn ($query) => $query
                     ->role('learner')
@@ -122,19 +127,34 @@ class TrainerDashboardController extends Controller
             )->count();
         }
 
-        $attempts = $attemptsQuery->count();
-
-        $averageScore =
-            round(
-                (clone $attemptsQuery)->avg(
-                    'score_percentage'
-                ) ?? 0,
-                2
+        $attemptStatsQuery = QuizAttempt::query()
+            ->whereHas(
+                'user',
+                fn ($query) => $query
+                    ->role('learner')
+                    ->when(
+                        $user->isTrainer(),
+                        fn ($trainerQuery) => $trainerQuery->whereHas(
+                            'learnerGroups',
+                            fn ($groupQuery) => $groupQuery->whereIn('groups.id', $groupIds)
+                        ),
+                        fn ($organizationQuery) => $organizationQuery->where(
+                            'organization_id',
+                            $organizationId
+                        )
+                    )
             );
+
+        $attemptStats = $attemptStatsQuery
+            ->selectRaw('count(*) as attempts, coalesce(avg(score_percentage), 0) as average_score')
+            ->first();
+
+        $attempts = (int) ($attemptStats->attempts ?? 0);
+        $averageScore = round((float) ($attemptStats->average_score ?? 0), 2);
 
         $recentAttempts =
             (clone $attemptsQuery)
-            ->latest()
+            ->latest('id')
             ->take(10)
             ->get();
 

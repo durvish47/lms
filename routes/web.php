@@ -17,11 +17,19 @@ use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizQuestionController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\ModuleProgressController;
+use App\Http\Controllers\ModuleMediaController;
 use App\Http\Controllers\LearnerDashboardController;
+use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OrganizationApprovalController;
 use App\Http\Controllers\TrainerDashboardController;
 use App\Http\Controllers\CourseCatalogController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\AssignmentController;
+use App\Http\Controllers\AssignmentSubmissionController;
+use App\Http\Controllers\GroupChatController;
+use App\Http\Controllers\StudyAiChatController;
 
 
 Route::get('/', function () {
@@ -51,6 +59,21 @@ Route::middleware([
         'organizations',
         OrganizationController::class
     );
+
+    Route::get(
+        '/organization-approvals',
+        [OrganizationApprovalController::class, 'index']
+    )->name('organization-approvals.index');
+
+    Route::patch(
+        '/organization-approvals/{organization}/approve',
+        [OrganizationApprovalController::class, 'approve']
+    )->name('organization-approvals.approve');
+
+    Route::patch(
+        '/organization-approvals/{organization}/reject',
+        [OrganizationApprovalController::class, 'reject']
+    )->name('organization-approvals.reject');
 
     Route::get(
         '/organization-admins',
@@ -126,7 +149,22 @@ Route::middleware([
     Route::resource(
         'groups',
         GroupController::class
-    );
+    )->except(['index', 'show']);
+});
+
+Route::middleware([
+    'auth',
+    'active',
+    'role:superadmin|admin|trainer'
+])->group(function () {
+
+    Route::get('/groups',
+        [GroupController::class, 'index']
+    )->name('groups.index');
+
+    Route::get('/groups/{group}',
+        [GroupController::class, 'show']
+    )->name('groups.show');
 });
 
 
@@ -248,6 +286,10 @@ Route::middleware([
         [ModuleController::class, 'togglePublish']
     )->name('modules.publish');
 
+    Route::post('/module-media/documents',
+        [ModuleMediaController::class, 'storeDocument']
+    )->name('module-media.documents.store');
+
     Route::get('/skills',
         [SkillController::class, 'index']
     )->name('skills.index');
@@ -361,6 +403,31 @@ Route::middleware([
     Route::patch('/enrollments/{enrollment}',
         [EnrollmentController::class, 'update']
     )->name('enrollments.update');
+
+    Route::resource(
+        'assignments',
+        AssignmentController::class
+    );
+
+    Route::patch(
+        '/assignments/{assignment}/publish',
+        [AssignmentController::class, 'togglePublish']
+    )->name('assignments.publish');
+
+    Route::get(
+        '/assignments/{assignment}/submissions/{submission}',
+        [AssignmentSubmissionController::class, 'review']
+    )->name('assignments.submissions.review');
+
+    Route::patch(
+        '/assignments/{assignment}/submissions/{submission}',
+        [AssignmentSubmissionController::class, 'update']
+    )->name('assignments.submissions.update');
+
+    Route::get(
+        '/assignments/{assignment}/submissions/{submission}/attachments/{attachment}',
+        [AssignmentSubmissionController::class, 'downloadAttachment']
+    )->name('assignments.submissions.attachments.download');
 });
 
 Route::middleware([
@@ -373,6 +440,21 @@ Route::middleware([
         '/modules/{module}/learn',
         [ModuleController::class, 'show']
     )->name('modules.learn');
+
+    Route::get(
+        '/chats',
+        [GroupChatController::class, 'index']
+    )->name('chats.index');
+
+    Route::get(
+        '/chats/{group}',
+        [GroupChatController::class, 'show']
+    )->name('chats.show');
+
+    Route::post(
+        '/chats/{group}',
+        [GroupChatController::class, 'store']
+    )->name('chats.store');
 
 });
 
@@ -451,6 +533,41 @@ Route::middleware([
         '/verify/{certificateNumber}',
         [CertificateController::class, 'verify']
     )->name('certificates.verify');
+
+    Route::get(
+        '/my-assignments',
+        [AssignmentSubmissionController::class, 'index']
+    )->name('my-assignments.index');
+
+    Route::get(
+        '/my-assignments/{assignment}',
+        [AssignmentSubmissionController::class, 'show']
+    )->name('my-assignments.show');
+
+    Route::get(
+        '/my-assignments/{assignment}/submit',
+        [AssignmentSubmissionController::class, 'create']
+    )->name('my-assignments.create');
+
+    Route::post(
+        '/my-assignments/{assignment}/submit',
+        [AssignmentSubmissionController::class, 'store']
+    )->name('my-assignments.store');
+
+    Route::get(
+        '/study-ai',
+        [StudyAiChatController::class, 'index']
+    )->name('study-ai.index');
+
+    Route::post(
+        '/study-ai',
+        [StudyAiChatController::class, 'store']
+    )->name('study-ai.store');
+
+    Route::delete(
+        '/study-ai',
+        [StudyAiChatController::class, 'clear']
+    )->name('study-ai.clear');
 });
 
 Route::get('/dashboard', function () {
@@ -465,11 +582,17 @@ Route::get('/dashboard', function () {
         return redirect()->route('trainer-dashboard');
     }
 
-    return view('dashboard');
+    return app(DashboardController::class)->index();
 
 })
-->middleware(['auth', 'verified'])
-->name('dashboard');
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+Route::get(
+    '/activities',
+    [ActivityController::class, 'index']
+)->middleware(['auth', 'active', 'role:superadmin|admin'])
+->name('activities.index');
 
 Route::get(
     '/learner-dashboard',

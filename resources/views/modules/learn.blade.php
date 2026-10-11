@@ -22,11 +22,19 @@
 
         </div>
 
-        <div>
+        <div class="flex flex-col gap-3">
 
-            <span class="px-4 py-2 bg-white/20 rounded-full text-sm font-semibold">
+            <span class="px-4 py-2 bg-white/20 rounded-full text-sm font-semibold text-center">
                 {{ strtoupper($module->content_type) }}
             </span>
+
+            <a
+                href="{{ route('study-ai.index', ['topic_id' => $topic->id]) }}"
+                class="inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50">
+
+                Study with AI
+
+            </a>
 
         </div>
 
@@ -165,8 +173,10 @@
                 <div class="aspect-video rounded-2xl overflow-hidden mb-8">
 
                     <iframe
-                        src="{{ $module->content_url }}"
+                        src="{{ $videoEmbedUrl ?? $module->content_url }}"
                         class="w-full h-full"
+                        title="{{ $module->title }} video lesson"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen>
                     </iframe>
 
@@ -194,9 +204,16 @@
 
             @endif
 
-            <div class="prose prose-lg max-w-none">
+            @php($moduleContent = trim((string) $module->content))
+            <div class="module-content">
 
-                {!! nl2br(e($module->content)) !!}
+                @if($moduleContent === '')
+                    <p>No content provided.</p>
+                @elseif($moduleContent === strip_tags($moduleContent))
+                    {!! nl2br(e($moduleContent)) !!}
+                @else
+                    {!! $moduleContent !!}
+                @endif
 
             </div>
 

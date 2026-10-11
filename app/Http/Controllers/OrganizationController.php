@@ -7,6 +7,7 @@ use App\Http\Requests\StoreOrganizationRequest;
 use App\Http\Requests\UpdateOrganizationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -18,7 +19,7 @@ class OrganizationController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'status' => ['nullable', Rule::in(['active', 'pending', 'inactive'])],
         ]);
 
         $search = trim((string) $request->query('search', ''));
@@ -49,7 +50,10 @@ class OrganizationController extends Controller
 
     public function store(StoreOrganizationRequest $request): RedirectResponse
     {
-        Organization::create($request->validated());
+        $data = $request->validated();
+        $data['slug'] = $this->generateUniqueSlug($data['name']);
+
+        Organization::create($data);
 
         return redirect()
             ->route('organizations.index')
@@ -71,7 +75,10 @@ class OrganizationController extends Controller
         Organization $organization
     ): RedirectResponse
     {
-        $organization->update($request->validated());
+        $data = $request->validated();
+        $data['slug'] = $this->generateUniqueSlug($data['name'], $organization);
+
+        $organization->update($data);
 
         return redirect()
             ->route('organizations.show', $organization)
@@ -83,5 +90,23 @@ class OrganizationController extends Controller
         return redirect()
             ->route('organizations.index')
             ->with('error', 'Organizations cannot be deleted. Set the status to inactive instead.');
+    }
+
+    private function generateUniqueSlug(string $name, ?Organization $ignore = null): string
+    {
+        $base = Str::slug($name) ?: 'organization';
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            Organization::where('slug', $slug)
+                ->when($ignore, fn ($query) => $query->where('id', '!=', $ignore->id))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $counter;
+            $counter++;
+        }
+
+        return $slug;
     }
 }

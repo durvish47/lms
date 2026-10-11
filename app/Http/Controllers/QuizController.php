@@ -19,59 +19,37 @@ class QuizController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'organization_id' => ['nullable', 'integer'],
-            'topic_id' => ['nullable', 'integer'],
-            'chapter_id' => ['nullable', 'integer'],
+            'organization_ids' => ['nullable', 'array'],
+            'organization_ids.*' => ['integer'],
+            'topic_ids' => ['nullable', 'array'],
+            'topic_ids.*' => ['integer'],
+            'chapter_ids' => ['nullable', 'array'],
+            'chapter_ids.*' => ['integer'],
             'published' => ['nullable', Rule::in(['published', 'draft'])],
         ]);
 
         $search = trim((string) $request->query('search', ''));
-        $organizationId = $user->isSuperAdmin()
-            ? ($validated['organization_id'] ?? null)
-            : $user->organization_id;
-
-        if ($user->isSuperAdmin() && $organizationId) {
-            abort_unless(
-                \App\Models\Organization::whereKey($organizationId)->exists(),
-                403
-            );
-        }
-
-        $topicId = $validated['topic_id'] ?? null;
-        $chapterId = $validated['chapter_id'] ?? null;
-
-        if ($topicId) {
-            $topicQuery = Topic::query();
-
-            if (! $user->isSuperAdmin()) {
-                $topicQuery->where('organization_id', $user->organization_id);
-            } elseif ($organizationId) {
-                $topicQuery->where('organization_id', $organizationId);
-            }
-
-            abort_unless($topicQuery->whereKey($topicId)->exists(), 403);
-        }
-
-        if ($chapterId) {
-            $chapterQuery = Chapter::query()->whereHas('topic', function ($topicQuery) use ($user, $organizationId) {
-                if (! $user->isSuperAdmin()) {
-                    $topicQuery->where('organization_id', $user->organization_id);
-                } elseif ($organizationId) {
-                    $topicQuery->where('organization_id', $organizationId);
-                }
-            });
-
-            abort_unless($chapterQuery->whereKey($chapterId)->exists(), 403);
-        }
+        $organizationIds = collect($validated['organization_ids'] ?? [])
+            ->filter()
+            ->map(fn ($organizationId) => (int) $organizationId)
+            ->unique()
+            ->values();
+        $topicIds = collect($validated['topic_ids'] ?? [])
+            ->filter()
+            ->map(fn ($topicId) => (int) $topicId)
+            ->unique()
+            ->values();
+        $chapterIds = collect($validated['chapter_ids'] ?? [])
+            ->filter()
+            ->map(fn ($chapterId) => (int) $chapterId)
+            ->unique()
+            ->values();
 
         $quizzes = Quiz::with([
             'topic',
             'chapter',
         ])
-            ->when(
-                $user->isSuperAdmin() && $organizationId,
-                fn ($query) => $query->where('organization_id', $organizationId)
-            )
+            ->when($user->isSuperAdmin() && $organizationIds->isNotEmpty(), fn ($query) => $query->whereIn('organization_id', $organizationIds))
             ->when(
                 ! $user->isSuperAdmin(),
                 fn ($query) => $query->where('organization_id', $user->organization_id)
@@ -83,12 +61,12 @@ class QuizController extends Controller
                 });
             })
             ->when(
-                ! empty($topicId),
-                fn ($query) => $query->where('topic_id', $topicId)
+                $topicIds->isNotEmpty(),
+                fn ($query) => $query->whereIn('topic_id', $topicIds)
             )
             ->when(
-                ! empty($chapterId),
-                fn ($query) => $query->where('chapter_id', $chapterId)
+                $chapterIds->isNotEmpty(),
+                fn ($query) => $query->whereIn('chapter_id', $chapterIds)
             )
             ->when(
                 ! empty($validated['published'] ?? null),
@@ -98,49 +76,57 @@ class QuizController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $organizations = $user->isSuperAdmin()
+            ? \App\Models\Organization::orderBy('name')->get()
+            : collect();
+
+        $topics = Topic::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationIds->isNotEmpty(),
+                fn ($query) => $query->whereIn('organization_id', $organizationIds)
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->where('organization_id', $user->organization_id)
+            )
+            ->orderBy('title')
+            ->get();
+
+        $chapters = Chapter::query()
+            ->when(
+                $user->isSuperAdmin() && $organizationIds->isNotEmpty(),
+                fn ($query) => $query->whereHas('topic', fn ($topicQuery) => $topicQuery->whereIn('organization_id', $organizationIds))
+            )
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->whereHas('topic', fn ($topicQuery) => $topicQuery->where('organization_id', $user->organization_id))
+            )
+            ->orderBy('title')
+            ->get();
+
         return view(
             'quizzes.index',
-            compact('quizzes')
+            compact('quizzes', 'organizations', 'topics', 'chapters')
         );
     }
 
     public function create(): View
     {
-        $user = auth()->user();
-
-        if ($user->isSuperAdmin()) {
-
-            $topics = Topic::orderBy('title')->get();
-
-            $chapters = Chapter::orderBy('title')->get();
-
-        } else {
-
-            $topics = Topic::where(
-                'organization_id',
-                $user->organization_id
-            )
-            ->orderBy('title')
-            ->get();
-
-            $chapters = Chapter::whereHas(
-                'topic',
-                function ($query) use ($user) {
-                    $query->where(
-                        'organization_id',
-                        $user->organization_id
-                    );
-                }
-            )
-            ->orderBy('title')
-            ->get();
-        }
+        [$topics, $chapterOptionsByTopic] = $this->availableTopicChapterLists();
+        $selectedTopicId = old('topic_id', $topics->first()?->id);
+        $selectedChapterId = old('chapter_id');
+        $initialChapterOptions = $selectedTopicId
+            ? ($chapterOptionsByTopic[(string) $selectedTopicId] ?? [])
+            : [];
 
         return view(
             'quizzes.create',
             compact(
                 'topics',
-                'chapters'
+                'chapterOptionsByTopic',
+                'selectedTopicId',
+                'selectedChapterId',
+                'initialChapterOptions'
             )
         );
     }
@@ -243,7 +229,12 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
-        $quiz->load('topic', 'chapter', 'questions', 'attempts');
+        $quiz->load([
+            'topic',
+            'chapter',
+            'questions' => fn ($query) => $query->orderBy('quiz_question.sort_order')->orderBy('questions.id'),
+            'attempts',
+        ]);
 
         return view('quizzes.show', compact('quiz'));
     }
@@ -252,9 +243,14 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($quiz);
 
-        [$topics, $chapters] = $this->availableTopicChapterLists();
+        [$topics, $chapterOptionsByTopic] = $this->availableTopicChapterLists();
+        $selectedTopicId = old('topic_id', $quiz->topic_id);
+        $selectedChapterId = old('chapter_id', $quiz->chapter_id);
+        $initialChapterOptions = $selectedTopicId
+            ? ($chapterOptionsByTopic[(string) $selectedTopicId] ?? [])
+            : [];
 
-        return view('quizzes.edit', compact('quiz', 'topics', 'chapters'));
+        return view('quizzes.edit', compact('quiz', 'topics', 'chapterOptionsByTopic', 'selectedTopicId', 'selectedChapterId', 'initialChapterOptions'));
     }
 
     public function update(StoreQuizRequest $request, Quiz $quiz): RedirectResponse
@@ -297,25 +293,51 @@ class QuizController extends Controller
     private function availableTopicChapterLists(): array
     {
         $user = auth()->user();
-
-        if ($user->isSuperAdmin()) {
-            return [
-                Topic::orderBy('title')->get(),
-                Chapter::orderBy('title')->get(),
-            ];
-        }
-
-        return [
-            Topic::where('organization_id', $user->organization_id)
-                ->orderBy('title')
-                ->get(),
-            Chapter::whereHas(
-                'topic',
+        $topics = Topic::query()
+            ->with(['creator', 'organization'])
+            ->when(
+                ! $user->isSuperAdmin(),
                 fn ($query) => $query->where('organization_id', $user->organization_id)
             )
-                ->orderBy('title')
-                ->get(),
-        ];
+            ->orderBy('title')
+            ->get();
+
+        $chapters = Chapter::query()
+            ->with(['topic.creator', 'topic.organization'])
+            ->when(
+                ! $user->isSuperAdmin(),
+                fn ($query) => $query->whereHas(
+                    'topic',
+                    fn ($topicQuery) => $topicQuery->where('organization_id', $user->organization_id)
+                )
+            )
+            ->orderBy('sort_order')
+            ->orderBy('title')
+            ->get();
+
+        $chapterOptionsByTopic = $chapters
+            ->groupBy('topic_id')
+            ->map(function ($items, $topicId) {
+                return $items->map(function (Chapter $chapter) {
+                    return [
+                        'value' => $chapter->id,
+                        'label' => $chapter->title,
+                        'meta' => array_filter([
+                            'Topic: ' . ($chapter->topic?->title ?? 'Unknown'),
+                            'Created by: ' . ($chapter->topic?->creator?->name ?? 'System'),
+                            'Scope: ' . ($chapter->topic?->organization_id ? 'Tenant' : 'Global'),
+                            $chapter->topic?->organization?->name ? 'Tenant: ' . $chapter->topic->organization->name : null,
+                        ]),
+                    ];
+                })->values()->all();
+            })
+            ->all();
+
+        foreach ($topics as $topic) {
+            $chapterOptionsByTopic[(string) $topic->id] = $chapterOptionsByTopic[(string) $topic->id] ?? [];
+        }
+
+        return [$topics, $chapterOptionsByTopic];
     }
 
     private function resolveQuizScope(StoreQuizRequest $request): array

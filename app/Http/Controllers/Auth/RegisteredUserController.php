@@ -40,7 +40,12 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'organization_id' => null,
+            'user_type' => 'independent',
+            'is_active' => true,
         ]);
+
+        $user->assignRole('learner');
 
         event(new Registered($user));
 

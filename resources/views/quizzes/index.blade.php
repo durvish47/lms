@@ -12,6 +12,44 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-5">
+                <label for="quizzes-search" class="sr-only">Search quizzes</label>
+                <input id="quizzes-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search quizzes" class="rounded-xl border-slate-300">
+                <label for="quizzes-published" class="sr-only">Publication state</label>
+                <select id="quizzes-published" name="published" class="rounded-xl border-slate-300">
+                    <option value="">All Publication States</option>
+                    <option value="published" @selected(request('published') === 'published')>Published</option>
+                    <option value="draft" @selected(request('published') === 'draft')>Draft</option>
+                </select>
+                @if(auth()->user()->isSuperAdmin())
+                    <x-searchable-multi-select
+                        name="organization_ids"
+                        label="Organizations"
+                        placeholder="Select organizations"
+                        :options="$organizations->map(fn ($organization) => ['value' => $organization->id, 'label' => $organization->name])"
+                        :selected="request()->collect('organization_ids')->map(fn ($id) => (string) $id)->all()"
+                    />
+                @endif
+                <x-searchable-multi-select
+                    name="topic_ids"
+                    label="Topics"
+                    placeholder="Select topics"
+                    :options="$topics->map(fn ($topic) => ['value' => $topic->id, 'label' => $topic->title])"
+                    :selected="request()->collect('topic_ids')->map(fn ($id) => (string) $id)->all()"
+                />
+                <x-searchable-multi-select
+                    name="chapter_ids"
+                    label="Chapters"
+                    placeholder="Select chapters"
+                    :options="$chapters->map(fn ($chapter) => ['value' => $chapter->id, 'label' => $chapter->title])"
+                    :selected="request()->collect('chapter_ids')->map(fn ($id) => (string) $id)->all()"
+                />
+                <div class="flex gap-2 md:col-span-5">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
+                    <a href="{{ route('quizzes.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset Filters</a>
+                </div>
+            </form>
+
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 @forelse($quizzes as $quiz)
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
