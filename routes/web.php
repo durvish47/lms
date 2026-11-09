@@ -445,11 +445,6 @@ Route::middleware([
 ])->group(function () {
 
     Route::get(
-        '/modules/{module}/learn',
-        [ModuleController::class, 'show']
-    )->name('modules.learn');
-
-    Route::get(
         '/chats',
         [GroupChatController::class, 'index']
     )->name('chats.index');
@@ -464,6 +459,17 @@ Route::middleware([
         [GroupChatController::class, 'store']
     )->name('chats.store');
 
+});
+
+Route::middleware([
+    'auth',
+    'active',
+    'role:trainer|learner'
+])->group(function () {
+    Route::get(
+        '/modules/{module}/learn',
+        [ModuleController::class, 'show']
+    )->name('modules.learn');
 });
 
 Route::middleware([

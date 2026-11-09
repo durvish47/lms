@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Group;
 use App\Models\GroupMessage;
+use App\Models\Organization;
 use App\Services\ChatContentScanService;
 use App\Services\GroupChatReadService;
 use Illuminate\Http\JsonResponse;
@@ -15,13 +16,22 @@ use Illuminate\View\View;
 
 class GroupChatController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = auth()->user();
         $groupIds = app(GroupChatReadService::class)->accessibleGroups($user);
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization_id' => ['nullable', 'integer'],
+            'group_id' => ['nullable', 'integer'],
+        ]);
+
         $groups = Group::query()
             ->whereIn('id', $groupIds)
+            ->when($user->isSuperAdmin() && ! empty($filters['organization_id']), fn ($query) => $query->where('organization_id', $filters['organization_id']))
+            ->when(! empty($filters['group_id']), fn ($query) => $query->whereKey($filters['group_id']))
+            ->when(! empty($filters['search']), fn ($query) => $query->where('name', 'like', '%'.trim($filters['search']).'%'))
             ->with([
                 'organization:id,name',
                 'latestMessage.sender:id,name',
@@ -31,7 +41,16 @@ class GroupChatController extends Controller
             ->sortByDesc(fn (Group $group) => optional($group->latestMessage?->created_at)->timestamp ?? optional($group->updated_at)->timestamp ?? optional($group->created_at)->timestamp ?? 0)
             ->values();
 
-        return view('chats.index', compact('groups'));
+        $organizations = $user->isSuperAdmin()
+            ? Organization::query()->orderBy('name')->get(['id', 'name'])
+            : collect();
+        $filterGroups = Group::query()
+            ->whereIn('id', $groupIds)
+            ->when($user->isSuperAdmin() && ! empty($filters['organization_id']), fn ($query) => $query->where('organization_id', $filters['organization_id']))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('chats.index', compact('groups', 'organizations', 'filterGroups'));
     }
 
     public function show(Request $request, Group $group): View|JsonResponse

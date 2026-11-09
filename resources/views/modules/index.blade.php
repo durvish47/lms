@@ -69,9 +69,6 @@
                         </div>
 
                         <p class="mt-2 text-sm text-slate-500">{{ $module->chapter?->title }}</p>
-                        @php($modulePreview = \Illuminate\Support\Str::limit((string) \Illuminate\Support\Str::of(strip_tags($module->content ?? ''))->squish(), 120))
-                        <p class="mt-4 text-sm leading-6 text-slate-600">{{ $modulePreview ?: 'No content available.' }}</p>
-
                         <div class="mt-4 text-sm text-slate-600">
                             Module Order: <span class="font-semibold text-slate-900">{{ $module->sort_order }}</span>
                         </div>
@@ -79,7 +76,6 @@
                         <div class="mt-6 flex flex-wrap gap-2">
                             <a href="{{ route('modules.show', $module) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">View</a>
                             <a href="{{ route('modules.edit', $module) }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500">Edit</a>
-                            <a href="{{ route('modules.learn', $module) }}" class="inline-flex items-center justify-center rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100">Open</a>
                             <form method="POST" action="{{ route('modules.publish', $module) }}" onsubmit="return confirm('Change this module publication status?');">
                                 @csrf
                                 @method('PATCH')
