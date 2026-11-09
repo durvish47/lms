@@ -6,7 +6,10 @@
                 <p class="mt-1 text-sm text-slate-500">Manage learning modules and their publication state.</p>
             </div>
 
-            <a href="{{ route('modules.create') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create Module</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('content-imports.pdf.create') }}" class="inline-flex items-center justify-center rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50">Import PDF Content</a>
+                <a href="{{ route('modules.create') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create Module</a>
+            </div>
         </div>
     </x-slot>
 
