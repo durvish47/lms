@@ -17,7 +17,7 @@
                 <div>
                     <label for="pdf" class="block text-sm font-semibold text-slate-800">Source PDF</label>
                     <input id="pdf" name="pdf" type="file" accept=".pdf,application/pdf" required class="mt-2 block w-full rounded-xl border border-slate-300 p-3">
-                    <p class="mt-2 text-xs leading-5 text-slate-500">Use a text based PDF up to 20 MB. The local content engine extracts text, categorizes it, then saves unpublished drafts to the database.</p>
+                    <p class="mt-2 text-xs leading-5 text-slate-500">Use a text based PDF up to 20 MB. The engine keeps Tamil in Unicode, organizes chapters, and splits long sections into shorter lessons. Legacy Bamini-font PDFs need Python with PyMuPDF installed on the server.</p>
                 </div>
 
                 <div class="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">

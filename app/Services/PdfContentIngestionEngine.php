@@ -85,8 +85,7 @@ class PdfContentIngestionEngine
                     Module::create([
                         'chapter_id' => $chapter->id,
                         'title' => $moduleData['title'],
-                        // Store generated lessons as plain text. Learner views safely escape plain-text content.
-                        'content' => trim(strip_tags($moduleData['content'])),
+                        'content' => $this->formatLessonContent((string) $moduleData['content']),
                         'content_type' => 'text',
                         'sort_order' => $moduleIndex + 1,
                         'is_published' => false,
@@ -158,30 +157,40 @@ class PdfContentIngestionEngine
         $pages = null;
 
         try {
-            $process = new Process(['pdftotext', '-layout', $pdfPath, '-']);
-            $process->setTimeout(90);
-            $process->run();
-            if ($process->isSuccessful()) {
-                $pages = explode("\f", $process->getOutput());
-            }
+            $extractor = <<<'PY'
+import json,sys,pymupdf
+doc=pymupdf.open(sys.argv[1])
+pages=[]
+for page in doc:
+    blocks=[]
+    for block in page.get_text("dict")["blocks"]:
+        if "lines" not in block: continue
+        lines=[]
+        for line in block["lines"]:
+            parts=[]
+            for span in line["spans"]:
+                text=span["text"]
+                font=span["font"].lower()
+                if "bamini" in font or "baamini" in font: text="[[BAMINI]]"+text+"[[/BAMINI]]"
+                parts.append(text)
+            lines.append("".join(parts))
+        blocks.append("\n".join(lines))
+    pages.append("\n\n".join(blocks))
+print(json.dumps(pages,ensure_ascii=True))
+PY;
+            $python = new Process(['python', '-c', $extractor, $pdfPath]);
+            $python->setTimeout(120);
+            $python->mustRun();
+            $pages = json_decode($python->getOutput(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\Throwable) {
-            // Fall through to the Python/PyMuPDF extractor below.
-        }
-
-        if ($pages === null) {
             try {
-                $python = new Process([
-                    'python',
-                    '-c',
-                    'import json,sys,pymupdf; doc=pymupdf.open(sys.argv[1]); print(json.dumps([page.get_text() for page in doc], ensure_ascii=True))',
-                    $pdfPath,
-                ]);
-                $python->setTimeout(120);
-                $python->mustRun();
-                $pages = json_decode($python->getOutput(), true, 512, JSON_THROW_ON_ERROR);
+                $process = new Process(['pdftotext', '-layout', $pdfPath, '-']);
+                $process->setTimeout(90);
+                $process->mustRun();
+                $pages = explode("\f", $process->getOutput());
             } catch (\Throwable) {
                 throw ValidationException::withMessages([
-                    'pdf' => 'Could not read the PDF. Install Poppler (pdftotext) or Python with PyMuPDF on the server. The PDF must contain selectable text and be unencrypted.',
+                    'pdf' => 'Could not read the PDF. Install Python with PyMuPDF (recommended for legacy-font Tamil) or Poppler (pdftotext) on the server. The PDF must contain selectable text and be unencrypted.',
                 ]);
             }
         }
@@ -192,16 +201,31 @@ class PdfContentIngestionEngine
             ]);
         }
 
-        $pages = array_map(
-            fn (string $page) => trim(preg_replace('/[ \t]+/u', ' ', $page) ?? ''),
-            $pages
-        );
+        $pages = array_map(function (string $page): string {
+            $page = preg_replace_callback('/\[\[BAMINI\]\](.*?)\[\[\/BAMINI\]\]/us',
+                fn ($match) => $this->decodeBamini($match[1]), $page) ?? $page;
+            return trim(preg_replace('/[ \t]+/u', ' ', $page) ?? '');
+        }, $pages);
         if (count($pages) < 2 || array_sum(array_map('mb_strlen', $pages)) < 100) {
             throw ValidationException::withMessages([
                 'pdf' => 'The PDF has too little selectable text. Scanned documents need OCR before they can be categorized.',
             ]);
         }
         return $pages;
+    }
+
+    private function decodeBamini(string $text): string
+    {
+        static $pattern = null;
+        static $map = null;
+
+        if ($pattern === null) {
+            $map = json_decode(file_get_contents(resource_path('data/bamini-to-unicode.json')), true, 512, JSON_THROW_ON_ERROR);
+            uksort($map, fn (string $left, string $right) => strlen($right) <=> strlen($left));
+            $pattern = '/'.implode('|', array_map(fn (string $key) => preg_quote($key, '/'), array_keys($map))).'/';
+        }
+
+        return preg_replace_callback($pattern, fn ($match) => $map[$match[0]], $text) ?? $text;
     }
 
     private function pageChunks(array $pages): array
@@ -273,14 +297,29 @@ class PdfContentIngestionEngine
                 $nextModulePage = $chapter['modules'][$moduleIndex + 1]['page'] ?? $nextChapterPage;
                 $startIndex = max(0, (int) $module['page'] + 7);
                 $endIndex = min(count($pages), max($startIndex + 1, (int) $nextModulePage + 7));
-                $module['content'] = trim(implode("\n\n", array_filter(
+                $modulePages = array_values(array_filter(
                     array_slice($pages, $startIndex, $endIndex - $startIndex),
                     fn (string $page) => $page !== ''
-                )));
+                ));
+                foreach (array_chunk($modulePages, 4) as $partIndex => $pagePart) {
+                    $content = trim(implode("\n\n", $pagePart));
+                    if ($content === '') continue;
+                    $partTitle = count($modulePages) > 4
+                        ? $module['title'].' — Part '.($partIndex + 1)
+                        : $module['title'];
+                    $module['content_parts'][] = ['title' => $partTitle, 'content' => $content];
+                }
+                $module['content'] = trim(implode("\n\n", $modulePages));
             }
             unset($module);
 
             $chapter['modules'] = array_values(array_filter($chapter['modules'], fn ($module) => trim($module['content'] ?? '') !== ''));
+            $chapter['modules'] = collect($chapter['modules'])->flatMap(function (array $module): array {
+                if (empty($module['content_parts'])) return [$module];
+                return array_map(fn (array $part) => [
+                    'title' => $part['title'], 'content' => $part['content'],
+                ], $module['content_parts']);
+            })->values()->all();
             $chapter['description'] = null;
             $chapter['questions'] = [];
             $onProgress && $onProgress(
@@ -293,7 +332,7 @@ class PdfContentIngestionEngine
         if ($answerKeyStart !== null) {
             $answerPages = array_slice($pages, $answerKeyStart);
             $answerKeyModules = [];
-            foreach (array_chunk($answerPages, 8) as $chunkIndex => $pageChunk) {
+            foreach (array_chunk($answerPages, 4) as $chunkIndex => $pageChunk) {
                 $answerKeyModules[] = [
                     'title' => 'Answer Key, section '.($chunkIndex + 1),
                     'content' => trim(implode("\n\n", array_filter($pageChunk))),
@@ -331,6 +370,45 @@ class PdfContentIngestionEngine
             ],
             'chapters' => array_values(array_filter($chapters, fn ($chapter) => count($chapter['modules']) > 0)),
         ];
+    }
+
+    private function formatLessonContent(string $content): string
+    {
+        $content = str_replace(["\r\n", "\r"], "\n", trim($content));
+        $content = preg_replace('/[ \t]+/u', ' ', $content) ?? $content;
+        $content = preg_replace('/\n{3,}/u', "\n\n", $content) ?? $content;
+
+        $blocks = preg_split('/\n\s*\n/u', $content) ?: [];
+        $html = [];
+        foreach ($blocks as $block) {
+            $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $block) ?: []), fn ($line) => $line !== ''));
+            if ($lines === []) continue;
+
+            if (count($lines) === 1 && preg_match('/^(?:\d+[.)]|[a-z][.)])\s+/iu', $lines[0])) {
+                $item = preg_replace('/^(?:\d+[.)]|[a-z][.)])\s+/iu', '', $lines[0]);
+                $html[] = '<ol><li>'.e($item).'</li></ol>';
+                continue;
+            }
+
+            $isHeading = count($lines) === 1
+                && mb_strlen($lines[0]) < 90
+                && ! preg_match('/[.!?]$/u', $lines[0])
+                && preg_match('/^(?:example|exercise|exercises|practice|note|answer|question|definition|difference|usage|rule|noun|pronoun|verb|adjective|adverb|preposition|conjunction|interjection|subject|object|tense)\b/iu', $lines[0]);
+            if ($isHeading) {
+                $html[] = '<h3>'.e($lines[0]).'</h3>';
+                continue;
+            }
+
+            if (count($lines) > 1 && collect($lines)->every(fn ($line) => preg_match('/^(?:\d+[.)]|[a-z][.)])\s+/iu', $line))) {
+                $items = array_map(fn ($line) => '<li>'.e(preg_replace('/^(?:\d+[.)]|[a-z][.)])\s+/iu', '', $line)).'</li>', $lines);
+                $html[] = '<ol class="list-decimal">'.implode('', $items).'</ol>';
+                continue;
+            }
+
+            $html[] = '<p>'.implode('<br>', array_map('e', $lines)).'</p>';
+        }
+
+        return implode("\n", $html);
     }
 
     private function parseContents(string $toc): array
