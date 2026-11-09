@@ -292,17 +292,19 @@ class PdfContentIngestionEngine
 
         if ($answerKeyStart !== null) {
             $answerPages = array_slice($pages, $answerKeyStart);
+            $answerKeyModules = [];
             foreach (array_chunk($answerPages, 8) as $chunkIndex => $pageChunk) {
-                $chapters[] = [
-                    'title' => 'Answer Key',
-                    'description' => null,
-                    'modules' => [[
-                        'title' => 'Answer Key, section '.($chunkIndex + 1),
-                        'content' => trim(implode("\n\n", array_filter($pageChunk))),
-                    ]],
-                    'questions' => [],
+                $answerKeyModules[] = [
+                    'title' => 'Answer Key, section '.($chunkIndex + 1),
+                    'content' => trim(implode("\n\n", array_filter($pageChunk))),
                 ];
             }
+            $chapters[] = [
+                'title' => 'Answer Key',
+                'description' => null,
+                'modules' => $answerKeyModules,
+                'questions' => [],
+            ];
         }
 
         $frontMatter = trim(implode("\n\n", array_filter(array_slice($pages, 0, 6))));
