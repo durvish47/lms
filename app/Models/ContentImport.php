@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContentImport extends Model
 {
-    protected $fillable = ['user_id', 'stored_path', 'original_name', 'status', 'error', 'topic_id', 'counts'];
+    protected $fillable = ['user_id', 'stored_path', 'original_name', 'status', 'progress_percentage', 'progress_message', 'error', 'topic_id', 'counts'];
 
     protected function casts(): array
     {

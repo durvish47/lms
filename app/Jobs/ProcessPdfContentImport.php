@@ -27,12 +27,25 @@ class ProcessPdfContentImport implements ShouldQueue
         $import = ContentImport::with('user')->find($this->contentImportId);
         if (! $import || $import->status !== 'queued') return;
 
-        $import->update(['status' => 'processing']);
+        $import->update([
+            'status' => 'processing',
+            'progress_percentage' => 2,
+            'progress_message' => 'Preparing the PDF for extraction',
+        ]);
 
         try {
-            $result = $engine->import(Storage::disk('local')->path($import->stored_path), $import->user);
+            $result = $engine->import(
+                Storage::disk('local')->path($import->stored_path),
+                $import->user,
+                fn (int $percentage, string $message) => $import->update([
+                    'progress_percentage' => min(99, max(2, $percentage)),
+                    'progress_message' => $message,
+                ])
+            );
             $import->update([
                 'status' => 'completed',
+                'progress_percentage' => 100,
+                'progress_message' => 'Import complete',
                 'topic_id' => $result['topic']->id,
                 'counts' => $result['counts'],
             ]);
