@@ -8,6 +8,7 @@
 
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('modules.edit', $module) }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Edit</a>
+                <a href="{{ route('modules.learn', $module) }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Open Lesson</a>
                 <a href="{{ route('modules.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Back</a>
             </div>
         </div>
@@ -41,7 +42,25 @@
                         <dt class="text-sm font-medium text-slate-500">Module Order</dt>
                         <dd class="mt-1 text-base font-semibold text-slate-900">{{ $module->sort_order }}</dd>
                     </div>
+                    <div>
+                        <dt class="text-sm font-medium text-slate-500">Content URL</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900 break-all">{{ $module->content_url ?: 'Not provided' }}</dd>
+                    </div>
                 </dl>
+
+                <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <p class="text-sm font-semibold text-slate-700">Content</p>
+                    @php($moduleContent = trim((string) $module->content))
+                    <div class="module-content mt-3">
+                        @if($moduleContent === '')
+                            <p>No content provided.</p>
+                        @elseif($moduleContent === strip_tags($moduleContent))
+                            {!! nl2br(e($moduleContent)) !!}
+                        @else
+                            {!! $moduleContent !!}
+                        @endif
+                    </div>
+                </div>
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -58,9 +77,9 @@
                         <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 {{ $item->id === $module->id ? 'ring-2 ring-indigo-200' : '' }}">
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">{{ $item->title }}</p>
-                                <p class="mt-1 text-xs text-slate-500">Module {{ $item->sort_order }}</p>
+                                <p class="mt-1 text-xs text-slate-500">{{ \Illuminate\Support\Str::limit(strip_tags((string) $item->content), 80) ?: 'No content provided.' }}</p>
                             </div>
-                            <a href="{{ route('modules.show', $item) }}" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Open controls</a>
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">#{{ $item->sort_order }}</span>
                         </div>
                     @empty
                         <p class="text-sm text-slate-500">No modules in this chapter yet.</p>

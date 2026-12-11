@@ -10,32 +10,6 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            @if(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
-                <form method="GET" class="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 {{ auth()->user()->isSuperAdmin() ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }}">
-                    <label class="sr-only" for="chat-search">Search groups</label>
-                    <input id="chat-search" name="search" value="{{ request('search') }}" placeholder="Search group chats" class="rounded-xl border-slate-300">
-                    @if(auth()->user()->isSuperAdmin())
-                        <label class="sr-only" for="chat-organization">Organization</label>
-                        <select id="chat-organization" name="organization_id" class="rounded-xl border-slate-300" onchange="this.form.submit()">
-                            <option value="">All organizations</option>
-                            @foreach($organizations as $organization)
-                                <option value="{{ $organization->id }}" @selected((string) request('organization_id') === (string) $organization->id)>{{ $organization->name }}</option>
-                            @endforeach
-                        </select>
-                    @endif
-                    <label class="sr-only" for="chat-group">Group</label>
-                    <select id="chat-group" name="group_id" class="rounded-xl border-slate-300">
-                        <option value="">All groups</option>
-                        @foreach($filterGroups as $filterGroup)
-                            <option value="{{ $filterGroup->id }}" @selected((string) request('group_id') === (string) $filterGroup->id)>{{ $filterGroup->name }}</option>
-                        @endforeach
-                    </select>
-                    <div class="flex gap-2">
-                        <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Filter</button>
-                        <a href="{{ route('chats.index') }}" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Reset</a>
-                    </div>
-                </form>
-            @endif
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 @forelse($groups as $group)
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
