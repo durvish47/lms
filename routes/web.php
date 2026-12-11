@@ -18,6 +18,7 @@ use App\Http\Controllers\QuizQuestionController;
 use App\Http\Controllers\QuizAttemptController;
 use App\Http\Controllers\ModuleProgressController;
 use App\Http\Controllers\ModuleMediaController;
+use App\Http\Controllers\PdfContentImportController;
 use App\Http\Controllers\LearnerDashboardController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
@@ -290,6 +291,13 @@ Route::middleware([
         [ModuleMediaController::class, 'storeDocument']
     )->name('module-media.documents.store');
 
+    Route::get('/content-imports/pdf', [PdfContentImportController::class, 'create'])
+        ->name('content-imports.pdf.create');
+    Route::post('/content-imports/pdf', [PdfContentImportController::class, 'store'])
+        ->name('content-imports.pdf.store');
+    Route::get('/content-imports/{contentImport}', [PdfContentImportController::class, 'show'])
+        ->name('content-imports.show');
+
     Route::get('/skills',
         [SkillController::class, 'index']
     )->name('skills.index');
@@ -437,11 +445,6 @@ Route::middleware([
 ])->group(function () {
 
     Route::get(
-        '/modules/{module}/learn',
-        [ModuleController::class, 'show']
-    )->name('modules.learn');
-
-    Route::get(
         '/chats',
         [GroupChatController::class, 'index']
     )->name('chats.index');
@@ -456,6 +459,17 @@ Route::middleware([
         [GroupChatController::class, 'store']
     )->name('chats.store');
 
+});
+
+Route::middleware([
+    'auth',
+    'active',
+    'role:trainer|learner'
+])->group(function () {
+    Route::get(
+        '/modules/{module}/learn',
+        [ModuleController::class, 'show']
+    )->name('modules.learn');
 });
 
 Route::middleware([
